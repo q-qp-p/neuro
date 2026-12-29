@@ -37,6 +37,10 @@ python collect_arms.py model_off conv-26 conv-30 conv-41 conv-42 conv-43 conv-44
 Each collector prints one line per conversation as it goes and writes its JSON incrementally, so an
 interrupted run resumes where it stopped.
 
+`neuro.json` and `rules_off.json` are regenerable rather than committed at full size: the copies in this
+directory are the 23e33fb collection, and the 1631c6b re-collects (574 KB and 1.1 MB) come from the two
+commands above rather than from the tree.
+
 ## 3. Analyse and draw
 
 ```bash
