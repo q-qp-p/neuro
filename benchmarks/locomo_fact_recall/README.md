@@ -32,13 +32,13 @@ latency, near enough (19.3 ms against 21.8 ms p50). The two rows are the same st
 same retrieval; the only difference is that the gate in `recall()` is not applied, and the system
 abstains only when the store returns no scored candidates. `--system neuro_neural` selects it.
 
-**These rows are not the tarball's numbers.** The packaged copy of this README carries 24.0% / 15.2%
-for the neural path and 12.3% / 10.6% with 58.5% refusal for the gate, measured at 23e33fb. The
-engine moved since: the comma-split ingest fix (b0499eb) and the verb-form fix (6e6a299) changed what
-is retrieved and what the gate sees. At current main the gate is 13.6% / 11.4% and refuses 56.3%; the
-neural path is 26.6% / 17.8%. Both directions of the change are reported, not just the flattering one.
-BM25, which does not run Neuro's code, is the control: it reads 22.8% / 15.1% here and in the tarball,
-exactly.
+**These rows are not the packaged copy's numbers.** The packaged copy of this README, in the private
+research record, carries lower containment and a higher refusal rate for both rows, measured at
+23e33fb. Those figures have no artifact in this tree, so they are not repeated here: what is here is
+what has a run or a table behind it. The engine moved between that copy and now - the comma-split
+ingest fix (b0499eb) and the verb-form fix (6e6a299) changed what is retrieved and what the gate sees -
+and both directions are reported, not just the flattering one. BM25, which does not run Neuro's code,
+is the control: it reads 22.8% / 15.1% under stop list v1 here and in the packaged copy, exactly.
 
 ## Stop list v1 versus v2
 
@@ -123,16 +123,19 @@ Built by `facts_from_observations.py` from the `observation` field shipped in `l
 Verbose multi-clause sentences, no date prefix, one fresh store per conversation. 2,541 fact lines
 become 3,385 episodes inside Neuro, which splits compound sentences.
 
+Every cell below is read from `../unified_grader/unified_table.csv`, which is in this tree; the
+stop list there is v2.
+
 | system | containment@5 | **containment@1** | lines | chars | false abstention | abstains on unanswerable | leaks adversarial | tokens/query | p50 |
 |---|---|---|---|---|---|---|---|---|---|
-| **Neuro (main 23e33fb)** | 189/1,540 (12.3%) | **163/1,540 (10.6%)** | 1.43 | 112 | 32.5% | 58.5% | 4.9% | 28.2 | 15.8 ms |
-| SQLite FTS5 BM25 | 351/1,540 (22.8%) | **232/1,540 (15.1%)** | 5.00 | 441 | 0.0% | 0.0% | 43.3% | 89.0 | 0.18 ms |
-| Mem0 OSS 2.2.1 storage mode | 555/1,540 (36.0%) | **256/1,540 (16.6%)** | 19.99 | 1,682 | 0.0% | 0.0% | 35.0% | 337.4 | 10.3 ms |
+| **Neuro** | 196/1,540 (12.7%) | **169/1,540 (11.0%)** | 1.43 | 111.5 | 32.5% | 58.5% | 5.6% | 22.5 | 20.3 ms |
+| SQLite FTS5 BM25 | 366/1,540 (23.8%) | **240/1,540 (15.6%)** | 5.00 | 440.9 | 0.0% | 0.0% | 44.4% | 89.0 | 0.22 ms |
+| Mem0 OSS 2.2.1 storage mode | 576/1,540 (37.4%) | **264/1,540 (17.1%)** | 19.99 | 1,681.5 | 0.0% | 0.0% | 35.7% | 337.4 | 11.4 ms |
 
-At containment@5 Mem0 leads Neuro by 23.7 points; at containment@1 it leads by 6.0. Most of that
-apparent advantage was the twenty lines it returns per query. Against BM25 the gap falls from 10.5
-points to 4.5, so roughly half of Neuro's recall deficit on this corpus was volume and the other half
-is real.
+At containment@5 Mem0 leads Neuro by 24.7 points; at containment@1 it leads by 6.1. Most of that
+apparent advantage was the twenty lines it returns per query. Against BM25 the gap falls from 11.1
+points at @5 to 4.6 at @1, so roughly half of Neuro's recall deficit on this corpus was volume and the
+other half is real.
 
 Partition of the 446 (counts first, percentages rounded to one decimal from the count):
 
