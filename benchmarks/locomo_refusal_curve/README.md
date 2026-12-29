@@ -124,7 +124,10 @@ conversation on one core.
 | `analyze.py` | writes `results.csv`; exact and grid matchings |
 | `collect_arms.py` | ablation arms: rules off (model score decides) and model off (bag-of-words encoder, rules kept) |
 | `make_svg.py` | writes `figure1.svg` from `results.csv` only, no plotting library |
-| `figure1.svg`, `figure1.png` | Figure 1 |
+| `dense_neuro.py` | dense retriever arm: per-question top-5 lines and top-1 score, writes `dense_neuro.json`. The run output is not in this tree; regenerate it with the script |
+| `abs_floor.py <cfg> <mode>` | absolute floor for one configuration, writes `floor_<cfg>.json`. The run output is not in this tree; regenerate it with the script |
+| `figure1.svg`, `figure1.png` | Figure 1, from `results.csv` |
+| `figure1_v2.svg` | Figure 1 rebuilt on grader-v2 scores (scikit-learn `ENGLISH_STOP_WORDS`); its own caption marks it as the figure to quote |
 
 ## Caveats
 
