@@ -6,7 +6,7 @@ Neuro is a memory layer for AI agents that runs on your own machine. Your agent 
 
 The "or nothing" is the part the project cares about. Memory systems usually answer every query, and to the agent reading the result a confidently wrong fact looks identical to a true one. Neuro decides whether to answer before it answers: if the retrieved lines do not clear a score floor and share enough of the question's words, it returns an empty list, and the calling agent knows it has nothing rather than something plausible.
 
-On LoCoMo, 1,986 questions over 2,541 memory facts, that decision costs recall. Neuro carries the right answer's words in its five returned lines 13.6% of the time, and refuses 56.3% of the questions that have no answer in memory (`main 209616d`, `benchmarks/locomo_fact_recall/runs/2026-12-29-neuro-v1.json`). Plain keyword search on the same corpus reaches 22.8% recall and refuses nothing, and open-source Mem0 reaches 37.4%, so on recall Neuro is last of the three systems measured. The abstention step is hand-written rules, not the neuron simulation the package also contains; the repository's benchmark is published so all of that can be checked and argued with rather than taken on trust.
+On LoCoMo, 1,986 questions over 2,541 memory facts, that decision costs recall. Neuro carries the right answer's words in its five returned lines (the benchmark's `top_k=5`; the server's default is 12) 13.6% of the time, and refuses 56.3% of the questions that have no answer in memory (`main 209616d`, `benchmarks/locomo_fact_recall/runs/2026-12-29-neuro-v1.json`). Plain keyword search on the same corpus reaches 22.8% recall and refuses nothing, and open-source Mem0 reaches 37.4%, so on recall Neuro is last of the three systems measured. The abstention step is hand-written rules, not the neuron simulation the package also contains; the repository's benchmark is published so all of that can be checked and argued with rather than taken on trust.
 
 One Python package, one SQLite file, CPU only, no API key, no account, nothing sent anywhere by default.
 
@@ -147,7 +147,8 @@ Where the config file lives:
 | Claude Code | `claude mcp add neuro -- /full/path/to/neuro-mcp` |
 | Gemini CLI | `~/.gemini/settings.json` |
 
-No account, no network calls. Storage is a local SQLite file.
+No account, no network calls. Storage is a local SQLite file at `~/.neuro/memory.json`, or wherever
+`NEURO_STORE_PATH` points.
 
 ### Other ways to install
 
@@ -246,6 +247,10 @@ python3 benchmarks/prompt_cache_benchmark.py  # 10-turn KV-cache prefix reuse si
 | :--- | :--- | :--- | :--- | :--- |
 | **10 Lines** | `5/5` in **`1.87 ms`** | `abstained` in **`1.19 ms`** | **`64.25%`** (`192` vs `537` chars) | `0` LLM tokens |
 | **10,000 Lines** | `5/5` in **`3.18 ms`** | `abstained` in **`2.43 ms`** | **`99.97%`** (`192` vs `727,920` chars) | `0` LLM tokens |
+The harness that produces these numbers lives in the repository at `benchmarks/locomo_fact_recall/` and is
+**not** in the installed package: checking the numbers means cloning the repo and running it there. The data
+files it needs are fetched by `fetch_locomo.py`.
+
 | **1,000,000 Rows** *(SQLite WAL + FTS5)* | **`0.84–48.3 ms`** (median `0.89 ms`) | `abstained` in **`~0.9 ms`** | — | **`92.7 MB` peak RSS while ingesting, `64.2 MB` serving**, `0` LLM tokens |
 
 Measured with `million_row_benchmark.py` (in the repository) on one CPU-only machine: 1 vCPU, 2 GB RAM, no GPU. 1,000,000 rows ingested in 205 s at about 4,850 rows/s. Your numbers will differ with your hardware; the script is there so you can run it on yours.
