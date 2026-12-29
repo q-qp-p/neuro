@@ -12,6 +12,7 @@ import math
 import os
 import sqlite3
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -228,6 +229,18 @@ class SQLiteNeuroStore:
             )
             """
         )
+        # Local-only usage accounting: one row per UTC day on which the store was used, so a user
+        # (and only a user) can see whether they came back a second day. Nothing here leaves the
+        # machine, and nothing identifies anyone.
+        con.execute(
+            """
+            CREATE TABLE IF NOT EXISTS usage_days (
+                day TEXT PRIMARY KEY,
+                recalls INTEGER NOT NULL DEFAULT 0,
+                remembers INTEGER NOT NULL DEFAULT 0
+            )
+            """
+        )
         con.execute(
             """
             CREATE TABLE IF NOT EXISTS meta_kv (
@@ -292,6 +305,40 @@ class SQLiteNeuroStore:
     def counts(self) -> Tuple[int, int]:
         self._ensure_open()
         return self._total_count, self._superseded_count
+
+    def note_usage(self, kind: str) -> None:
+        """Record that the store was used today (UTC). Local accounting only."""
+        con = self._ensure_open()
+        day = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        col = "remembers" if kind == "remember" else "recalls"
+        con.execute(
+            f"INSERT INTO usage_days(day, {col}) VALUES (?, 1) "
+            f"ON CONFLICT(day) DO UPDATE SET {col} = {col} + 1",
+            (day,),
+        )
+        con.commit()
+
+    def usage_summary(self) -> Dict[str, Any]:
+        """Days active, first/last day, and whether this install has had a second session.
+
+        A "session" is a UTC day on which the store was used at all. "Second session" means a
+        second such day, which is the number the product is judged on: an install that never
+        comes back a second day did not land.
+        """
+        con = self._ensure_open()
+        row = con.execute(
+            "SELECT COUNT(*), MIN(day), MAX(day), COALESCE(SUM(recalls),0), COALESCE(SUM(remembers),0) "
+            "FROM usage_days"
+        ).fetchone()
+        days, first_day, last_day, recalls, remembers = row
+        return {
+            "days_active": int(days or 0),
+            "first_day": first_day,
+            "last_day": last_day,
+            "recalls": int(recalls or 0),
+            "remembers": int(remembers or 0),
+            "second_session": bool((days or 0) >= 2),
+        }
 
     def list_episodes(self, limit: int = 20, offset: int = 0,
                       include_superseded: bool = False) -> List[Dict[str, Any]]:
