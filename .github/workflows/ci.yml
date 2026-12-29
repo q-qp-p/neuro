@@ -1,5 +1,9 @@
 name: Neuro CI
 
+# Note: this workflow was disabled on 29 Dec 2026 during a failure-email burst (a broken test
+# expectation in the commit before its fix, and a separate 3.9-on-26.04 environment fault in
+# tests.yml). It was re-enabled after tests.yml went green on ubuntu-22.04 for the 3.9 leg.
+
 on:
   push:
     branches: ["main", "master"]
