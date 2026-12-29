@@ -23,7 +23,7 @@ echo "[2/3] Installing Neuro..."
 "$VENV_DIR/bin/pip" install --quiet --upgrade "https://github.com/theogchallenger/neuro/archive/refs/heads/main.zip"
 
 MCP_BIN="$VENV_DIR/bin/neuro-mcp"
-echo "[3/3] Auto-connecting Claude Desktop & Cursor (if installed)..."
+echo "[3/3] Connecting Claude Desktop & Cursor where they are installed..."
 
 "$VENV_DIR/bin/python" - << PYEOF
 import json, os
@@ -36,8 +36,11 @@ targets = [
     ("Cursor", Path.home() / ".cursor" / "mcp.json"),
 ]
 
+written = []
 for name, cfg_path in targets:
     if not cfg_path.parent.exists() and not cfg_path.exists():
+        print(f"  {name}: not found at {cfg_path} - add this to that app's MCP config yourself:")
+        print('    {"mcpServers": {"neuro": {"command": "%s"}}}' % mcp_bin)
         continue
     cfg_path.parent.mkdir(parents=True, exist_ok=True)
     data = {}
@@ -55,7 +58,12 @@ for name, cfg_path in targets:
     servers = data.setdefault("mcpServers", {})
     servers["neuro"] = {"command": mcp_bin}
     cfg_path.write_text(json.dumps(data, indent=2), encoding="utf-8")
+    written.append(str(cfg_path))
     print(f"  Connected to {name}: {cfg_path}")
+
+if not written:
+    print("  No Claude Desktop or Cursor config was found, so nothing was connected.")
+    print('  Add this to your app\'s MCP config: {"mcpServers": {"neuro": {"command": "%s"}}}' % mcp_bin)
 PYEOF
 
 echo ""
@@ -63,5 +71,6 @@ echo "Installing auto-memory rules for detected AI agents..."
 "$MCP_BIN" --setup-rules || true
 
 echo ""
-echo "Done! Neuro MCP is installed at: $MCP_BIN"
+echo "Installed: $MCP_BIN"
+echo "If no app was connected above, the config block printed there is what to paste."
 echo "Verify anytime by running: $VENV_DIR/bin/neuro-verify"
