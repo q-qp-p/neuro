@@ -22,10 +22,11 @@ Two matching defects, each with a test written before the fix.
   (`tests/test_token_boundary_matching.py`).
 
 Measured on this build (`c2b3659`), corpus B, one stop list, cells from
-`benchmarks/unified_grader/unified_table.csv`: containment@5 12.7% -> 12.5%,
-abstention on unanswerable 60.3% -> 61.4%, plausible-wrong 17.9% -> 17.0%,
-irrelevant-wrong 21.7% -> 21.5%, false abstention 34.0% -> 34.9%. The three-answer
-move on recall is inside noise; the claim is the two defects, not a quality jump.
+`benchmarks/unified_grader/unified_table.csv`: matching on token boundaries and
+making the entity gate case-invariant makes the gate stricter: on corpus B it
+refuses 15 more questions it could have answered (523 to 538, p < 0.001 paired)
+and 5 more it could not (269 to 274, p = 0.06), at the cost of 3 answers (195 to
+192, p = 0.25).
 
 ## 0.3.2 (unreleased)
 
