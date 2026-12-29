@@ -64,6 +64,11 @@ Run files: `runs/2026-12-29-neural-v1.json`, `-neural-v2.json`, `-bm25-v1.json`,
 `-neuro-v1.json`, `-neuro-v2.json`. Every cell above is pooled from the ten per-sample summaries in
 those files.
 
+One byte to declare: `2026-12-29-bm25-v1.json` carries a single trailing newline that GitHub's web
+editor added when the file was renamed into place, so its hash differs from the artifact as produced.
+Its content and every cell are identical; the bytes as produced are at commit 8455a87. The other five
+files are byte-exact to their runs.
+
 **Two systems are not in this table because they were not run here.** `dense` needs
 `sentence-transformers` and the all-MiniLM-L6-v2 weights, and `mem0` needs `mem0ai` plus the embedder
 its storage mode is configured with; neither is installed in the environment that produced the run
@@ -104,10 +109,11 @@ On 0.3.0 the Neuro row read 177/1,540 (11.5%) containment@5; main gives 11.8% be
 speaker-prefix supersession fix. 11.5% stays as the 0.3.0 history row.
 
 The Neuro row above is measured at 72d137f with `harness.py --system neuro --all`, and that run is
-committed as `runs/2026-12-29-72d137f.json` (both corpora, pooled and per sample). Its cells read 47.1% / 4.0% / 26.3 tokens in
-the 23e33fb copy of this file; the engine changed after that row was written (question framing is
+committed as `runs/2026-12-29-72d137f.json` (both corpora, pooled and per sample). An older copy of
+this file carried different cells for the same row; those figures are not repeated here, because no
+artifact in this tree backs them. The engine changed after that row was written (question framing is
 stripped before scoring), so the same 181 and 144 questions now cost 24.2 tokens each and the same
-partition reads 311 / 31 / 104. Re-run it rather than quoting either version from memory.
+partition reads 311 / 31 / 104. Re-run it rather than quoting a number from memory.
 
 The 446 unanswerable questions, partitioned (each row sums to 446):
 
