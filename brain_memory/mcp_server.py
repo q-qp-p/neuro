@@ -437,6 +437,53 @@ class PersistentNeuroMCP:
             ents.add(f"id_{tok}" if len(tok) == 1 else tok)
         return ents
 
+    @classmethod
+    def _slot_relation(cls, old_slot: Optional[tuple[str, str]],
+                       new_slot: Optional[tuple[str, str]]) -> Optional[bool]:
+        """True when the two clauses are the same subject and predicate with a new value.
+
+        The slot key is "<head>:<attribute>:<subject>". For a structural head ("location",
+        "workplace", "uses", "port", "kv") the key itself names the attribute, so two clauses are
+        an update when the whole key matches and the value differs: "Atul lives in Delhi" against
+        "Atul now lives in Bangalore" is one attribute, while "Atul now works at Neuro" is a
+        different key and therefore a different attribute. For the "is" head the extractor names
+        the attribute after the value, so the key cannot separate "team lead is Meera" from
+        "team lead is Kabir"; there the predicate phrase in front of the value decides, which is
+        what keeps "tracked as PRJ-330" from hiding "led by Nadia".
+
+        False means "not an update, do not supersede". None means the comparison cannot be made
+        because a clause does not parse, and the caller keeps the wording-based transition
+        machinery that handles a verb change ("deployed to AWS" -> "migrated to GCP").
+        """
+        if not old_slot or not new_slot:
+            return None
+        old_key = (old_slot[0] or "").strip().lower()
+        new_key = (new_slot[0] or "").strip().lower()
+        old_value = (old_slot[1] or "").strip().lower()
+        new_value = (new_slot[1] or "").strip().lower()
+        if not old_value or not new_value:
+            return None
+        old_head = old_key.split(":", 1)[0]
+        new_head = new_key.split(":", 1)[0]
+        old_subject = old_key.split(":", 2)[-1]
+        new_subject = new_key.split(":", 2)[-1]
+        if not old_subject or old_subject != new_subject:
+            return False
+        if old_head != new_head:
+            return False
+        if old_head != "is":
+            if old_key != new_key:
+                return False
+            return old_value != new_value
+        old_phrase = " ".join(old_value.split()[:-1])
+        new_phrase = " ".join(new_value.split()[:-1])
+        if old_phrase and new_phrase:
+            if old_phrase != new_phrase:
+                return False
+        elif bool(old_phrase) != bool(new_phrase):
+            return None
+        return old_value.split()[-1] != new_value.split()[-1]
+
     @staticmethod
     def _core_tokens(text: str) -> set[str]:
         return set(PersistentNeuroMCP._ordered_content_tokens(text))
@@ -471,7 +518,13 @@ class PersistentNeuroMCP:
                 has_transition = self.neocortex.max_change_drive(re.findall(r"[a-z]{3,}", clause.lower())) >= 0.40
                 need_nmph_scan = (
                     not is_bulk
-                    and (is_neg or has_change_cue or has_transition or (not is_neg and self.store.has_active_negations()))
+                    and (
+                        is_neg
+                        or has_change_cue
+                        or has_transition
+                        or slot_info is not None
+                        or (not is_neg and self.store.has_active_negations())
+                    )
                 )
                 if not superseded and not from_disk and total_before > 0 and need_nmph_scan:
                     hits = self.store.recall_candidates(clause, top_k=15, candidate_limit=64)
@@ -491,6 +544,15 @@ class PersistentNeuroMCP:
                         old_ents = set(h["ents"])
                         dg_diff_head = (len(old_seq) >= 3 and old_seq[0] not in new_toks)
                         dg_diff_ent = bool(old_ents and any(e not in new_toks for e in old_ents))
+
+                        # An update is decided by the slot, not by the wording: same subject,
+                        # same predicate phrase, different value. This is the only path that
+                        # supersedes on meaning alone, and it runs whether or not a change cue
+                        # appears in the sentence.
+                        if slot_info is not None and not nmph_supersede:
+                            if self._slot_relation(self._extract_slot(old_text), slot_info) is True:
+                                nmph_supersede.append((old_id, old_text))
+                                continue
 
                         if (is_neg or has_change_cue) and (
                             not dg_diff_head
@@ -527,6 +589,16 @@ class PersistentNeuroMCP:
                         nmph_supersede.extend((oid, otxt) for _, sh, oid, otxt in one_tok_cands if sh >= 2)
                     elif (one_tok_cands[0][0] - one_tok_cands[1][0]) >= 0.08:
                         nmph_supersede.append((one_tok_cands[0][2], one_tok_cands[0][3]))
+
+                # Whatever wording-based path fired, a parsed slot has the last word: when both
+                # clauses parse and their slot keys differ, they are different attributes of the
+                # same subject and neither may be hidden. This is the guard against the wording
+                # path superseding independent facts.
+                if nmph_supersede and slot_info is not None:
+                    nmph_supersede = [
+                        (oid, otxt) for oid, otxt in nmph_supersede
+                        if self._slot_relation(self._extract_slot(otxt), slot_info) is not False
+                    ]
 
                 ep_idx = self.store.insert_episode(
                     text=clause,
