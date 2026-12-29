@@ -1218,6 +1218,24 @@ def _write_msg(payload: Dict[str, Any]) -> None:
 
 
 def main() -> None:
+    if any(a in ("-h", "--help") for a in sys.argv[1:]):
+        print(
+            "neuro-mcp - local memory MCP server for AI agents (stdio JSON-RPC)\n\n"
+            "Usage:\n"
+            "  neuro-mcp                 start the server on stdio\n"
+            "  neuro-mcp --setup-rules   write the auto-memory rule block into detected agent configs\n"
+            "  neuro-mcp --version       print the version\n"
+            "  neuro-mcp --help          this text\n\n"
+            "Store: $NEURO_STORE_PATH, default ~/.neuro/memory.json"
+        )
+        return
+    if "--version" in sys.argv[1:]:
+        try:
+            from importlib.metadata import version as _v
+            print(_v("neuro-agent-memory"))
+        except Exception:
+            print("unknown")
+        return
     if "--setup-rules" in sys.argv[1:]:
         paths = setup_auto_memory_rules()
         base = Path.home()
