@@ -70,7 +70,12 @@ except Exception:                                    # optional
 
 
 def ntokens(text: str) -> int:
-    return len(_enc.encode(text)) if _enc else max(1, len(text) // 4)
+    if _enc is None:
+        raise RuntimeError(
+            "tiktoken is not installed, so tokens_per_query cannot be measured. Refusing the len(text)//4 "
+            "fallback: it moved the published Neuro token counts by about 24% while the other rows used "
+            "cl100k, so one column carried two tokenizers. pip install tiktoken.")
+    return len(_enc.encode(text))
 
 
 WORD = re.compile(r"[a-z0-9]+")
