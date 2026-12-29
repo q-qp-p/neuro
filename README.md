@@ -32,7 +32,7 @@ embeddings and no API key.
 
 Most memory systems answer every query. For a memory layer that is the wrong
 default: the agent has no way to tell a recalled fact from a confident guess.
-Neuro abstains when its memory cannot answer.
+Neuro returns nothing when the lines it retrieved score below a floor and share too few of the question's words. That is a test of the retrieval, not a check of whether the answer is in memory, which is why it also returns nothing on about a third of the questions it could have answered.
 
 ## Where it loses
 
