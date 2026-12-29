@@ -6,7 +6,7 @@ Neuro is a memory layer for AI agents that runs on your own machine. Your agent 
 
 The "or nothing" is the part the project cares about. Memory systems usually answer every query, and to the agent reading the result a confidently wrong fact looks identical to a true one. Neuro decides whether to answer before it answers: if the retrieved lines do not clear a score floor and share enough of the question's words, it returns an empty list, and the calling agent knows it has nothing rather than something plausible.
 
-On LoCoMo corpus B, 1,986 questions over 2,541 memory facts, that decision costs recall. Neuro carries the right answer's words in its five returned lines (the benchmark's `top_k=5`; the server's default is 12) 13.8% of the time, and refuses 56.3% of the questions that have no answer in memory. On the same corpus plain keyword search reaches 23.8% recall and refuses nothing, and open-source Mem0 reaches 37.4% over up to 20 returned lines, its own default, so on recall Neuro is last of the three systems measured (Mem0 at five lines is 29.5%, still ahead of Neuro). All three figures are corpus B on one stop list, from `benchmarks/unified_grader/unified_table.csv`. The abstention step is hand-written rules, not the neuron simulation the package also contains; the repository's benchmark is published so all of that can be checked and argued with rather than taken on trust.
+On LoCoMo corpus B, 1,986 questions over 2,541 memory facts, that decision costs recall. Neuro carries the right answer's words in its five returned lines (the benchmark's `top_k=5`; the server's default is 12) 12.7% of the time, and refuses 60.3% of the questions that have no answer in memory. The figure is 12.7% at five lines, not the 13.8% published earlier today: that build returned some rows found by a semantic tag without scoring them, and those rows were counted as answers. The 12.7 we withdrew this afternoon was a different build for a different reason; this one reproduces from commit 1631c6b with the command in `benchmarks/locomo_fact_recall/REPRODUCE.md`. On the same corpus plain keyword search reaches 23.8% recall and refuses nothing, and open-source Mem0 reaches 37.4% over up to 20 returned lines, its own default, so on recall Neuro is last of the three systems measured (Mem0 at five lines is 29.5%, still ahead of Neuro). All three figures are corpus B on one stop list, from `benchmarks/unified_grader/unified_table.csv`. The abstention step is hand-written rules, not the neuron simulation the package also contains; the repository's benchmark is published so all of that can be checked and argued with rather than taken on trust.
 
 One Python package, one SQLite file, CPU only, no API key, no account, nothing sent anywhere by default.
 
@@ -37,11 +37,11 @@ Neuro abstains when its memory cannot answer.
 ## Where it loses
 
 On 1,540 questions that could be answered from memory, Neuro returns the answer
-13.8% of the time.
+12.7% of the time.
 
 | corpus B, stop list v2, 1,540 answerable questions | Answer found | Abstains anyway |
 | :--- | ---: | ---: |
-| **Neuro** | **13.8%** | **32.1%** |
+| **Neuro** | **12.7%** | **34.0%** |
 | BM25 keyword search | 23.8% | 0% |
 | Mem0 (open source, local) | 37.4% | 0% |
 
@@ -53,7 +53,7 @@ history, and the run files behind the numbers that moved on 29 Dec, are in
 `benchmarks/locomo_fact_recall/README.md`.
 
 It is the worst retriever of the three, and it stays quiet on a third of the
-questions it could have answered. Mem0 finds the answer 2.7 times as often (37.4% against 13.8%). If
+questions it could have answered. Mem0 finds the answer 2.9 times as often (37.4% against 12.7%). If
 you need recall, use something else. Recall is the next thing being worked on.
 
 ## Where it wins
@@ -62,18 +62,18 @@ On 446 questions whose answer was never in memory:
 
 | corpus B, stop list v2, 446 unanswerable questions | Abstains | Plausibly wrong | Irrelevant |
 | :--- | ---: | ---: | ---: |
-| **Neuro** | **56.3%** | **20.0%** | **23.8%** |
+| **Neuro** | **60.3%** | **17.9%** | **21.7%** |
 | BM25 keyword search | 0% | 88.6% | 11.4% |
 | Mem0 (open source, local) | 0% | 68.2% | 31.8% |
 
 Same source: `benchmarks/unified_grader/unified_table.csv`.
 
-When Neuro is wrong it is usually wrong in a way the agent can see: 54% of the
-answers it does give (106 of 195) are irrelevant to the question rather than
+When Neuro is wrong it is usually wrong in a way the agent can see: 55% of the
+answers it does give (97 of 177) are irrelevant to the question rather than
 plausible. Both
 baselines answer all 446 of these questions: keyword search is plausible but
 wrong on 88.6% of them, Mem0 on 68.2%. Neuro finds fewer answers than either
-alternative, and it is 3.4 times less likely than Mem0 to give you a confident
+alternative, and it is 3.8 times less likely than Mem0 to give you a confident
 wrong one. That is the trade: a missing fact costs less than a wrong one.
 
 On terse hand-written memories Neuro's refusal rate rises to 70% but recall does
