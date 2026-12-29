@@ -6,7 +6,7 @@ Neuro is a memory layer for AI agents that runs on your own machine. Your agent 
 
 The "or nothing" is the part the project cares about. Memory systems usually answer every query, and to the agent reading the result a confidently wrong fact looks identical to a true one. Neuro decides whether to answer before it answers: if the retrieved lines do not clear a score floor and share enough of the question's words, it returns an empty list, and the calling agent knows it has nothing rather than something plausible.
 
-On LoCoMo corpus B, 1,986 questions over 2,541 memory facts, that decision costs recall. Neuro carries the right answer's words in its five returned lines (the benchmark's `top_k=5`; the server's default is 12) 12.7% of the time, and refuses 60.3% of the questions that have no answer in memory. The figure is 12.7% at five lines, not the 13.8% published earlier today: that build returned some rows found by a semantic tag without scoring them, and those rows were counted as answers. The 12.7 we withdrew this afternoon was a different build for a different reason; this one reproduces from commit 1631c6b with the command in `benchmarks/locomo_fact_recall/REPRODUCE.md`. On the same corpus plain keyword search reaches 23.8% recall and refuses nothing, and open-source Mem0 reaches 37.4% over up to 20 returned lines, its own default, so on recall Neuro is last of the three systems measured (Mem0 at five lines is 29.5%, still ahead of Neuro). All three figures are corpus B on one stop list, from `benchmarks/unified_grader/unified_table.csv`. The abstention step is hand-written rules, not the neuron simulation the package also contains; the repository's benchmark is published so all of that can be checked and argued with rather than taken on trust.
+On LoCoMo corpus B, 1,986 questions over 2,541 memory facts, that decision costs recall: Neuro carries the right answer's words in its five returned lines (the benchmark's `top_k=5`; the server's default is 12) 12.7% of the time, and refuses 60.3% of the questions that have no answer in memory. On the same corpus plain keyword search reaches 23.8% recall and refuses nothing, and open-source Mem0 reaches 37.4% over up to 20 returned lines, its own default, so on recall Neuro is last of the three systems measured (Mem0 at five lines is 29.5%, still ahead of Neuro). All three figures are corpus B on one stop list, from `benchmarks/unified_grader/unified_table.csv`. The abstention step is hand-written rules, not the neuron simulation the package also contains; the repository's benchmark is published so all of that can be checked and argued with rather than taken on trust.
 
 One Python package, one SQLite file, CPU only, no API key, no account, nothing sent anywhere by default.
 
@@ -34,6 +34,30 @@ Most memory systems answer every query. For a memory layer that is the wrong
 default: the agent has no way to tell a recalled fact from a confident guess.
 Neuro returns nothing when the lines it retrieved score below a floor and share too few of the question's words. That is a test of the retrieval, not a check of whether the answer is in memory, which is why it also returns nothing on about a third of the questions it could have answered.
 
+## Where it wins
+
+On 446 questions whose answer was never in memory:
+
+| corpus B, stop list v2, 446 unanswerable questions | Abstains | Plausibly wrong | Irrelevant |
+| :--- | ---: | ---: | ---: |
+| **Neuro** | **60.3%** | **17.9%** | **21.7%** |
+| BM25 keyword search | 0% | 88.6% | 11.4% |
+| Mem0 (open source, local) | 0% | 68.2% | 31.8% |
+
+Same source: `benchmarks/unified_grader/unified_table.csv`.
+
+When Neuro is wrong it is usually wrong in a way the agent can see: 55% of the
+answers it does give (97 of 177) are irrelevant to the question rather than
+plausible. Both
+baselines answer all 446 of these questions: keyword search is plausible but
+wrong on 88.6% of them, Mem0 on 68.2%. Neuro finds fewer answers than either
+alternative, and it is 3.8 times less likely than Mem0 to give you a confident
+wrong one. That is the trade: a missing fact costs less than a wrong one.
+
+On terse hand-written memories Neuro's refusal rate rises to 70% but recall does
+not change, and we do not publish that as the headline because terse notes are
+not what a real memory looks like.
+
 ## Where it loses
 
 On 1,540 questions that could be answered from memory, Neuro returns the answer
@@ -59,30 +83,6 @@ system's own returns.
 It is the worst retriever of the three, and it stays quiet on a third of the
 questions it could have answered. Mem0 finds the answer 2.9 times as often (37.4% against 12.7%). If
 you need recall, use something else. Recall is the next thing being worked on.
-
-## Where it wins
-
-On 446 questions whose answer was never in memory:
-
-| corpus B, stop list v2, 446 unanswerable questions | Abstains | Plausibly wrong | Irrelevant |
-| :--- | ---: | ---: | ---: |
-| **Neuro** | **60.3%** | **17.9%** | **21.7%** |
-| BM25 keyword search | 0% | 88.6% | 11.4% |
-| Mem0 (open source, local) | 0% | 68.2% | 31.8% |
-
-Same source: `benchmarks/unified_grader/unified_table.csv`.
-
-When Neuro is wrong it is usually wrong in a way the agent can see: 55% of the
-answers it does give (97 of 177) are irrelevant to the question rather than
-plausible. Both
-baselines answer all 446 of these questions: keyword search is plausible but
-wrong on 88.6% of them, Mem0 on 68.2%. Neuro finds fewer answers than either
-alternative, and it is 3.8 times less likely than Mem0 to give you a confident
-wrong one. That is the trade: a missing fact costs less than a wrong one.
-
-On terse hand-written memories Neuro's refusal rate rises to 70% but recall does
-not change, and we do not publish that as the headline because terse notes are
-not what a real memory looks like.
 
 ### How this was measured
 `benchmarks/locomo_fact_recall/` in this repo. 2,541 observation facts, the same
@@ -145,11 +145,13 @@ uvx --from neuro-agent-memory neuro-mcp
 
 ---
 
-### The Four Tools
+### The Six Tools
 | Tool | What it does |
 | :--- | :--- |
 | `neuro_remember` | Save facts, one per line. A contradicting single-valued fact supersedes the old one and reports what it replaced, when the change names the same subject and attribute; a changed value it cannot attribute that way returns both lines instead of guessing which is current. |
 | `neuro_recall` | Ask a question. Returns the matching facts, or `abstained: true` with an empty answer when it has nothing. |
+| `neuro_list` | List what is stored, newest first, without asking a question. `limit` (1-100, default 20) and `offset`. |
+| `neuro_forget` | Delete memories permanently by `neuron_ids`, the ids `neuro_recall` or `neuro_list` returned. |
 | `neuro_stats` | Stored facts, active count, store path, storage engine. |
 | `neuro_reset` | Wipe the store. Requires `confirm: true` and refuses otherwise. |
 
@@ -219,11 +221,11 @@ python3 benchmarks/prompt_cache_benchmark.py  # 10-turn KV-cache prefix reuse si
 | :--- | :--- | :--- | :--- | :--- |
 | **10 Lines** | `5/5` in **`1.87 ms`** | `abstained` in **`1.19 ms`** | **`64.25%`** (`192` vs `537` chars) | `0` LLM tokens |
 | **10,000 Lines** | `5/5` in **`3.18 ms`** | `abstained` in **`2.43 ms`** | **`99.97%`** (`192` vs `727,920` chars) | `0` LLM tokens |
+| **1,000,000 Rows** *(SQLite WAL + FTS5)* | **`0.84–48.3 ms`** (median `0.89 ms`) | `abstained` in **`~0.9 ms`** | — | **`92.7 MB` peak RSS while ingesting, `64.2 MB` serving**, `0` LLM tokens |
+
 The harness that produces these numbers lives in the repository at `benchmarks/locomo_fact_recall/` and is
 **not** in the installed package: checking the numbers means cloning the repo and running it there. The data
 files it needs are fetched by `fetch_locomo.py`.
-
-| **1,000,000 Rows** *(SQLite WAL + FTS5)* | **`0.84–48.3 ms`** (median `0.89 ms`) | `abstained` in **`~0.9 ms`** | — | **`92.7 MB` peak RSS while ingesting, `64.2 MB` serving**, `0` LLM tokens |
 
 Measured with `million_row_benchmark.py` (in the repository) on one CPU-only machine: 1 vCPU, 2 GB RAM, no GPU. 1,000,000 rows ingested in 205 s at about 4,850 rows/s. Your numbers will differ with your hardware; the script is there so you can run it on yours.
 
