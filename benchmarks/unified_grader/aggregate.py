@@ -115,12 +115,10 @@ table.append(dict(system="mem0_truncated_to_5",
     irrelevant_wrong=pct(bucket.get("irrelevant_wrong", 0), len(un)),
     adversarial_leak=pct(sum(1 for r in un if r.get("adv") and H.answer_hit(r["adv"], r["texts"])), len(un)),
     false_abstention=pct(sum(1 for r in ans if not r["texts"]), len(ans)),
-    # This row returns the same five lines as dense (checked: the texts are identical for all 1,986
-    # questions), so it prints dense's token count rather than a second measurement of the same text.
-    # Open disagreement, not resolved here: ntokens() over those texts gives 103.6 today, against the
-    # 83.5 the dense row carries, so one of the two was measured over different text or a different
-    # tokenizer. The published cell is kept and the question is recorded in the commit message.
-    tokens_per_query=next(r["tokens_per_query"] for r in table if r["system"] == "dense"),
+    # Same five lines as dense (checked: the texts are identical for all 1,986 questions), so the same
+    # token count. It is 83.5 on cl100k; the 103.6 this cell produced before 30 Dec was harness.ntokens()
+    # falling back to len(text)//4 with no tiktoken installed, which is now an error rather than a number.
+    tokens_per_query=round(sum(H.ntokens("\n".join(r["texts"])) for r in rows5) / len(rows5), 1),
     latency_ms_p50=""))
 
 # One basis for every row: the retriever's top 5 with the system's own gate, threshold or truncation
