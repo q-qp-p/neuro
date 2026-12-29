@@ -162,6 +162,26 @@ for _tag, _words in _SEMANTIC_CONCEPTS.items():
         _WORD_TO_SEM.setdefault(_w, set()).add(_tag)
 
 
+_INFLECTIONS = ("s", "es", "ed", "ing", "ly")
+
+
+def _same_word(query_word: str, candidate_word: str) -> bool:
+    """True when two tokens are the same word, not merely overlapping strings.
+
+    "port" must not match "portfolio" and "cat" must not match "category": the stored line
+    answers a different question, and a substring hit is indistinguishable from a real one.
+    An inflectional suffix after the word is still the same word, so "categories" matches
+    "category" and "ports" matches "port".
+    """
+    if query_word == candidate_word:
+        return True
+    if candidate_word.startswith(query_word):
+        return candidate_word[len(query_word):] in _INFLECTIONS
+    if query_word.startswith(candidate_word):
+        return query_word[len(candidate_word):] in _INFLECTIONS
+    return False
+
+
 class PersistentNeuroMCP:
     """Biophysical Hippocampal Memory MCP server with file-locked atomic persistence."""
 
@@ -703,6 +723,17 @@ class PersistentNeuroMCP:
     ) -> List[Dict[str, Any]]:
         if not raw_hits:
             return []
+        # The gate must not depend on how the question was typed. Entities are read from
+        # capitalised tokens in the query, so "what does nexus use?" would get no gate at
+        # all while "What does Nexus use?" gets one. Any query word that a stored line
+        # capitalises is treated as a name too, whichever way the caller typed it.
+        if raw_hits:
+            q_tokens = set(re.findall(r"[a-z0-9]{3,}", query.lower()))
+            for _h in raw_hits:
+                for _m in re.finditer(r"\b([A-Z][A-Za-z0-9_-]{1,})\b", str(_h["text"])):
+                    _tok = _m.group(1).lower()
+                    if _tok in q_tokens and _tok not in _NON_ENTITY_CAPS:
+                        entities.add(_tok)
         best_mv = float(raw_hits[0]["score_mv"])
         if best_mv < min_mv:
             return []
@@ -779,7 +810,7 @@ class PersistentNeuroMCP:
                         continue
                     if len(q_words) == 2 and not is_broad:
                         if not all(
-                            (any(w in cw or cw in w for cw in cand_words) or self.neocortex.max_word_sim(w, cand_words) >= 0.20)
+                            (any(_same_word(w, cw) for cw in cand_words) or self.neocortex.max_word_sim(w, cand_words) >= 0.20)
                             for w in q_words
                         ):
                             continue
@@ -1041,7 +1072,7 @@ class PersistentNeuroMCP:
                                 continue
                             aligned_raw = [
                                 max(
-                                    1.0 if (qw in cw or cw in qw) else self.neocortex.max_word_sim(qw, [cw])
+                                    1.0 if _same_word(qw, cw) else self.neocortex.max_word_sim(qw, [cw])
                                     for cw in c_words
                                 )
                                 for qw in exp_q_words
