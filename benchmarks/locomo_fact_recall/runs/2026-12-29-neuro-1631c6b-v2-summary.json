@@ -22,7 +22,7 @@
    "plausible_wrong": "80/446 (17.9%)",
    "irrelevant_wrong": "97/446 (21.7%)"
   },
-  "tokens_per_query_mean": 26.3,
+  "tokens_per_query_mean": 20.8,
   "lines_returned_mean": 1.16,
   "chars_returned_mean": 103.9,
   "latency_ms_p50": 22.53
@@ -282,7 +282,8 @@
  "reproduction": {
   "when": "2026-12-29T18:47Z",
   "command": "python3 benchmarks/locomo_fact_recall/harness.py --system neuro --all --facts-dir obs --stop-list v2",
-  "matched": "every count, and the line, char and token means, reproduce exactly: 169 at one line, 195 at five, 191 oracle, 269/446 abstained, 80 plausible, 97 irrelevant, 30 leak, 523 false abstention, 1.16 lines, 103.9 chars, 26.3 tokens",
-  "not_matched": "latency_ms_p50 18.99 on the re-running machine against 22.53 here; wall clock is hardware, so the published cell is kept"
+  "matched": "every count, and the line and char means, reproduce exactly: 169 at one line, 195 at five, 191 oracle, 269/446 abstained, 80 plausible, 97 irrelevant, 30 leak, 523 false abstention, 1.16 lines, 103.9 chars",
+  "not_matched": "latency_ms_p50 18.99 on the re-running machine against 22.53 here; wall clock is hardware, so the published cell is kept",
+  "tokens": "tokens_per_query_mean is 20.8 with tiktoken (cl100k) installed. The 26.3 printed before 30 Dec came from harness.ntokens() silently falling back to len(text)//4 when tiktoken was absent; that fallback is now an error."
  }
 }
