@@ -11,6 +11,69 @@ not on what the system can find.** Recall is flat across the two corpora (11.8% 
 containment@5, 9.4% vs 10.6% containment@1 on main); the refusal rate is not (69.7% vs 58.5%), and
 neither is false abstention (47.3% vs 32.5%).
 
+## Two Neuro rows: the model is the system, the rules are the baseline
+
+**Verdict first.** On corpus B the neural path finds about twice as many answers as the hand-written
+gate and refuses none of the unanswerable questions; the gate refuses more than half of them and
+answers a sixth of the answerable set. The gate's 32.1% false abstention is not a refusal problem,
+it is questions it could have answered and did not.
+
+Measured 29 Dec 2026 at main 209616d, all ten conversations, 1,986 questions, stop list v1. Run
+files: `runs/2026-12-29-neural-v1.json`, `runs/2026-12-29-neuro-v1.json`.
+
+| row | containment@5 | containment@1 | refusal on unanswerable | plausible-wrong (partition) | adversarial leak (strict) | false abstention | tokens/query | p50 |
+|---|---|---|---|---|---|---|---|---|
+| **neural path (the system)** | **26.6%** (410/1,540) | **17.8%** (274/1,540) | 0.0% (0/446) | 73.3% (327/446) | 42.6% (190/446) | 0.0% (0/1,540) | 110.9 | 19.3 ms |
+| rules gate (the baseline) | 13.6% (209/1,540) | 11.4% (175/1,540) | 56.3% (251/446) | 13.2% (59/446) | 6.3% (28/446) | 32.1% (494/1,540) | 33.0 | 21.8 ms |
+
+**What the gain costs.** The neural row buys 13.0 points of containment@5 with 3.4x the tokens per
+query (110.9 against 33.0) and 73.3% plausible-but-wrong answers where the gate has 13.2%. Same
+latency, near enough (19.3 ms against 21.8 ms p50). The two rows are the same store, same ingest,
+same retrieval; the only difference is that the gate in `recall()` is not applied, and the system
+abstains only when the store returns no scored candidates. `--system neuro_neural` selects it.
+
+**These rows are not the tarball's numbers.** The packaged copy of this README carries 24.0% / 15.2%
+for the neural path and 12.3% / 10.6% with 58.5% refusal for the gate, measured at 23e33fb. The
+engine moved since: the comma-split ingest fix (b0499eb) and the verb-form fix (6e6a299) changed what
+is retrieved and what the gate sees. At current main the gate is 13.6% / 11.4% and refuses 56.3%; the
+neural path is 26.6% / 17.8%. Both directions of the change are reported, not just the flattering one.
+BM25, which does not run Neuro's code, is the control: it reads 22.8% / 15.1% here and in the tarball,
+exactly.
+
+## Stop list v1 versus v2
+
+v1 is the 23-word list this harness shipped with. v2 is a frozen copy of scikit-learn's
+`ENGLISH_STOP_WORDS` (319 entries). Nothing else changes: same corpora, same questions, same
+retrieval, same grading. `--stop-list v1|v2`, default v1, so every number published before 29 Dec 2026
+stays reproducible as published.
+
+**Verdict.** The widening moves containment for every system that runs here, and it does not move
+refusal at all, because refusal is a count over questions and not a token test. It does not change the
+standing: the neural path stays about 11 points ahead of BM25 at @5 and the gate stays about 9 behind.
+
+| system | containment@5 v1 | containment@5 v2 | containment@1 v1 | containment@1 v2 | refusal v1 | refusal v2 |
+|---|---|---|---|---|---|---|
+| neural path | 26.6% (410) | **27.5%** (424) | 17.8% (274) | **18.2%** (281) | 0.0% | 0.0% |
+| BM25 | 22.8% (351) | **23.8%** (366) | 15.1% (232) | **15.6%** (240) | 0.0% | 0.0% |
+| rules gate | 13.6% (209) | **13.8%** (213) | 11.4% (175) | **11.6%** (178) | 56.3% | 56.3% |
+| dense (MiniLM) | not run here | not run here | - | - | - | - |
+| Mem0 | not run here | not run here | - | - | - | - |
+
+Run files: `runs/2026-12-29-neural-v1.json`, `-neural-v2.json`, `-bm25-v1.json`, `-bm25-v2.json`,
+`-neuro-v1.json`, `-neuro-v2.json`. Every cell above is pooled from the ten per-sample summaries in
+those files.
+
+**Two systems are not in this table because they were not run here.** `dense` needs
+`sentence-transformers` and the all-MiniLM-L6-v2 weights, and `mem0` needs `mem0ai` plus the embedder
+its storage mode is configured with; neither is installed in the environment that produced the run
+files above. What they measured earlier is in the private research record; it is not republished
+here, because a number without an artifact in this tree does not go in the table.
+
+**The partition cell here is `harness.py`'s own definition, not `results.csv`'s.** The refusal-curve
+table below gives BM25 411/35; this harness gives 403/43 for the same system and the same 22.8%
+containment@5. Same containment, different wrong-answer test. Quote them with their source or not at
+all.
+
 ## Two metrics, and why
 
 **`answer_containment@5` rewards returning more text.** A system that hands back five lines instead
