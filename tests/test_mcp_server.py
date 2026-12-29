@@ -96,6 +96,38 @@ class TestNeuroMCPServer(unittest.TestCase):
             self.assertFalse(rec_a["abstained"])
             self.assertIn("ClickHouse", rec_a["answer"])
 
+    def test_supersession_requires_same_subject_and_predicate(self) -> None:
+        """2x2: an update hides the old value, a second attribute of the same subject never does.
+
+        The bug this pins: supersession fired on wording alone, so "The redesign is led by Nadia"
+        hid "The redesign is tracked as PRJ-330" - two independent facts about one subject. A
+        genuine update must still supersede, with or without a change word in the sentence.
+        """
+        cases = [
+            # (old, new, should_supersede, why)
+            ("The redesign is tracked as PRJ-330.", "The redesign is now tracked as PRJ-441.", True,
+             "same subject and predicate, new value, change word present"),
+            ("The redesign is tracked as PRJ-330.", "The redesign is tracked as PRJ-441.", True,
+             "same subject and predicate, new value, no change word"),
+            ("The redesign is tracked as PRJ-330.", "The redesign is now led by Nadia.", False,
+             "different attribute of the same subject, change word present"),
+            ("The redesign is tracked as PRJ-330.", "The redesign is led by Nadia.", False,
+             "different attribute of the same subject, no change word"),
+        ]
+        for old, new, should_supersede, why in cases:
+            with self.subTest(old=old, new=new, why=why):
+                with tempfile.TemporaryDirectory() as tmpdir:
+                    mcp = PersistentNeuroMCP(store_path=Path(tmpdir) / "slot.db")
+                    mcp.remember(old)
+                    upd = mcp.remember(new)
+                    self.assertEqual(upd["superseded_count"], 1 if should_supersede else 0, why)
+                    active = [e["text"] for e in mcp.store.list_episodes() if not e.get("superseded")]
+                    self.assertIn(new, active)
+                    if should_supersede:
+                        self.assertNotIn(old, active)
+                    else:
+                        self.assertIn(old, active)
+
     def test_contradiction_update_supersedes_old_fact_and_persists(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:
             store = Path(tmpdir) / "contra.json"
