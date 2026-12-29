@@ -52,6 +52,10 @@ the CSV's `containment_basis` column records that, and the same run truncated to
 history, and the run files behind the numbers that moved on 29 Dec, are in
 `benchmarks/locomo_fact_recall/README.md`.
 
+On corpus B, 38.8% of the 1,515 scoreable answerable questions have a single line holding the full gold
+answer, and 50.0% can be covered by up to five lines. Those are ceilings over the corpus, not over a
+system's own returns.
+
 It is the worst retriever of the three, and it stays quiet on a third of the
 questions it could have answered. Mem0 finds the answer 2.9 times as often (37.4% against 12.7%). If
 you need recall, use something else. Recall is the next thing being worked on.
