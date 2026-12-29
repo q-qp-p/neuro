@@ -44,7 +44,7 @@ ceil_hits = {}
 # cells are computed from, and its `command` regenerates them. The per-question rows are 616 KB and
 # are not in the tree.
 SUMMARY = {
-    "neuro": BENCH / "locomo_fact_recall" / "runs" / "2026-12-29-neuro-1631c6b-v2-summary.json",
+    "neuro": BENCH / "locomo_fact_recall" / "runs" / "2026-12-30-neuro-c2b3659-v2-summary.json",
     "neuro_neural": BENCH / "locomo_fact_recall" / "runs" / "2026-12-29-neural-1631c6b-v2-summary.json",
 }
 
