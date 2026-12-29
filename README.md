@@ -37,11 +37,17 @@ Neuro abstains when its memory cannot answer.
 ## Where it loses
 
 On 1,540 questions that could be answered from memory, Neuro returns the answer
-12.3% of the time.
+13.6% of the time.
+
+These numbers moved twice on 29 Dec and both builds are listed, because the code changed and the
+measurement did not: the near-miss guard (`d4b9e37`) cost 1.1 points of recall and 2.4 of false
+abstention, and the ingest fix (`c0edce3`) recovered 2.4 and 2.8. Read the row for the build you are
+running.
 
 | 1,540 answerable questions | Answer found@5 | Abstains anyway |
 | :--- | ---: | ---: |
-| **Neuro** | **12.3%** | **32.5%** |
+| **Neuro `c0edce3` (current)** | **13.6%** | **32.1%** |
+| Neuro `23e33fb` (before both fixes) | 12.3% | 32.5% |
 | BM25 keyword search | 22.8% | 0% |
 | Mem0 (open source, local) | 36.0% | 0% |
 
@@ -55,7 +61,8 @@ On 446 questions whose answer was never in memory:
 
 | 446 unanswerable questions | Abstains | Plausibly wrong | Irrelevant |
 | :--- | ---: | ---: | ---: |
-| **Neuro** | **58.5%** | **12.1%** | **29.4%** |
+| **Neuro `c0edce3` (current)** | **56.5%** | **13.0%** | **30.5%** |
+| Neuro `23e33fb` (before both fixes) | 58.5% | 12.1% | 29.4% |
 | BM25 keyword search | 0% | 90.4% | 9.6% |
 | Mem0 (open source, local) | 0% | 59.6% | 40.4% |
 
