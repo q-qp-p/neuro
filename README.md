@@ -57,12 +57,12 @@ On 446 questions whose answer was never in memory:
 
 Same source: `benchmarks/unified_grader/unified_table.csv`.
 
-When Neuro is wrong it is usually wrong in a way the agent can see: 55% of the
-answers it does give (97 of 177) are irrelevant to the question rather than
+When Neuro is wrong it is usually wrong in a way the agent can see: 56% of the
+answers it does give (96 of 172) are irrelevant to the question rather than
 plausible. Both
 baselines answer all 446 of these questions: keyword search is plausible but
 wrong on 88.6% of them, Mem0 on 68.2%. Neuro finds fewer answers than either
-alternative, and it is 3.8 times less likely than Mem0 to give you a confident
+alternative, and it is 4.0 times less likely than Mem0 to give you a confident
 wrong one. That is the trade: a missing fact costs less than a wrong one.
 
 On terse hand-written memories Neuro's refusal rate rises to 70% but recall does
@@ -92,7 +92,7 @@ answer, and 50.0% can be covered by up to five lines. Those are ceilings over th
 system's own returns.
 
 It is the worst retriever of the three, and it stays quiet on a third of the
-questions it could have answered. Mem0 finds the answer 2.9 times as often (37.4% against 12.5%). If
+questions it could have answered. Mem0 finds the answer 3.0 times as often (37.4% against 12.5%). If
 you need recall, use something else. Recall is the next thing being worked on.
 
 ### How this was measured
