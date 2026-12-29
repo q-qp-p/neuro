@@ -46,6 +46,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import numpy as np
 import re
 import sqlite3
 import statistics
@@ -77,6 +78,33 @@ STOP = {
     "the", "a", "an", "of", "in", "on", "at", "to", "and", "is", "was", "were",
     "for", "her", "his", "their", "it", "that", "with", "by", "from", "as", "be", "been",
 }
+
+# v2 stop list: scikit-learn's ENGLISH_STOP_WORDS (frozen copy, 319 entries), used when --stop-list v2
+# is passed. v1 stays the default so every number published before 29 Dec 2026 stays reproducible
+# exactly as published. Rationale: v1 has 23 words and omits does/many/what/how/did, so `answer_hit`
+# demanded the gold answer's function words in the output, which made every containment figure an
+# undercount.
+STOP_V1 = STOP
+STOP_V2 = frozenset("""a about above across after afterwards again against all almost alone along already also
+although always am among amongst amoungst amount an and another any anyhow anyone anything anyway anywhere
+are around as at back be became because become becomes becoming been before beforehand behind being below
+beside besides between beyond bill both bottom but by call can cannot cant co computer con could couldnt cry
+de describe detail do done down due during each eg eight either eleven else elsewhere empty enough etc even
+ever every everyone everything everywhere except few fifteen fifty fill find fire first five for former
+formerly forty found four from front full further get give go had has hasnt have he hence her here hereafter
+hereby herein hereupon hers herself him himself his how however hundred i ie if in inc indeed interest into is
+it its itself keep last latter latterly least less ltd made many may me meanwhile might mill mine more
+moreover most mostly move much must my myself name namely neither never nevertheless next nine no nobody none
+noone nor not nothing now nowhere of off often on once one only onto or other others otherwise our ours
+ourselves out over own part per perhaps please put rather re same see seem seemed seeming seems serious
+several she should show side since sincere six sixty so some somehow someone something sometime sometimes
+somewhere still such system take ten than that the their them themselves then thence there thereafter thereby
+therefore therein thereupon these they thick thin third this those though three through throughout thru thus to
+together too top toward towards twelve twenty two un under until up upon us very via was we well were what
+whatever when whence whenever where whereafter whereas whereby wherein whereupon wherever whether which while
+whither who whoever whole whom whose why will with within without would yet you your yours yourself
+yourselves""".split())
+STOP = STOP_V1
 
 
 def norm(text: str) -> str:
@@ -116,6 +144,40 @@ class Neuro:
         result = self.m.recall(question, top_k=k)
         ms = (time.perf_counter() - t0) * 1000
         return [h["text"] for h in result.get("hits", [])], bool(result.get("abstained")), ms
+
+
+class NeuroNeural:
+    """The neural decision path: the store's own scored candidates decide, no hand-written gate.
+
+    Same store, same ingest, same embedding as `neuro`; the only difference is that the
+    hand-written gate in PersistentNeuroMCP.recall() is not applied. The top-k scored candidates are
+    returned as they come out of the store, and the system abstains when there are none. This is the
+    row the rules-based system has to beat.
+    """
+    name = "neuro_neural"
+
+    def __init__(self, tag: str):
+        from brain_memory.mcp_server import PersistentNeuroMCP
+        self.dir = tempfile.mkdtemp(prefix=f"neural_{tag}_")
+        self.m = PersistentNeuroMCP(store_path=Path(self.dir) / "mem.json")
+
+    def ingest(self, lines) -> float:
+        t0 = time.perf_counter()
+        for line in lines:
+            self.m.remember(line)
+        return time.perf_counter() - t0
+
+    def query(self, question: str, k: int = 5):
+        t0 = time.perf_counter()
+        with self.m._file_lock():
+            self.m._sync_from_disk_unlocked()
+            total, _ = self.m.store.counts()
+            hits = []
+            if total and question.strip():
+                hits = self.m.store.recall_candidates(
+                    question, top_k=k, candidate_limit=max(150, k * 4), superseded_flag=0)[:k]
+        ms = (time.perf_counter() - t0) * 1000
+        return [str(h["text"]).strip() for h in hits], len(hits) == 0, ms
 
 
 class BM25:
@@ -190,7 +252,31 @@ class Mem0:
         return texts, len(texts) == 0, (time.perf_counter() - t0) * 1000
 
 
-SYSTEMS = {"neuro": Neuro, "bm25": BM25, "mem0": Mem0}
+class Dense:
+    """all-MiniLM-L6-v2 cosine over the same memory lines, top-k, no gate and no threshold."""
+    name = "dense"
+
+    def __init__(self, tag: str):
+        from sentence_transformers import SentenceTransformer
+        self.model = SentenceTransformer("sentence-transformers/all-MiniLM-L6-v2", device="cpu")
+        self.lines = []
+        self.F = None
+
+    def ingest(self, lines) -> float:
+        t0 = time.perf_counter()
+        self.lines = list(lines)
+        self.F = self.model.encode(self.lines, normalize_embeddings=True, batch_size=32)
+        return time.perf_counter() - t0
+
+    def query(self, question: str, k: int = 5):
+        t0 = time.perf_counter()
+        q = self.model.encode([question], normalize_embeddings=True)[0]
+        idx = np.argsort(-(self.F @ q))[:k]
+        ms = (time.perf_counter() - t0) * 1000
+        return [self.lines[int(i)] for i in idx], False, ms
+
+
+SYSTEMS = {"neuro": Neuro, "neuro_neural": NeuroNeural, "bm25": BM25, "dense": Dense, "mem0": Mem0}
 
 
 # --------------------------------------------------------------------------- dataset
@@ -249,6 +335,8 @@ def grade(qa_rows, results):
             "abstained": abstained,
             "answer_hit": answer_hit(qa["answer"], texts) if qa.get("answer") is not None else None,
             "top1_hit": answer_hit(qa["answer"], texts[:1]) if qa.get("answer") is not None else None,
+            "ceiling_hit": (any(answer_hit(qa["answer"], [t]) for t in texts)
+                            if qa.get("answer") is not None else None),
             "n_lines": len(texts),
             "n_chars": sum(len(t) for t in texts),
             "plausible_wrong": answer_hit(adversarial, texts) if adversarial else None,
@@ -273,8 +361,17 @@ def summarize(rows, system: str, sample: str):
         "unanswerable": len(unanswerable),
         "answer_containment_at_5": pct(sum(1 for r in answerable if r["answer_hit"]), len(answerable)),
         "answer_containment_at_1": pct(sum(1 for r in answerable if r["top1_hit"]), len(answerable)),
+        "ceiling_oracle_at_5": pct(sum(1 for r in answerable if r["ceiling_hit"]), len(answerable)),
         "false_abstention_on_answerable": pct(sum(1 for r in answerable if r["abstained"]), len(answerable)),
         "abstention_on_unanswerable": pct(sum(1 for r in unanswerable if r["abstained"]), len(unanswerable)),
+        # This is the STRICT count: the dataset's adversarial_answer string appears in the returned
+        # text. It is NOT the four-way partition's plausible_wrong cell, which also counts questions
+        # where at least half of the question's content tokens are present. Both are reported so the
+        # two can never be quoted as one number again; the partition cell is the metric of record.
+        "adversarial_leak_on_unanswerable": pct(
+            sum(1 for r in unanswerable if r["plausible_wrong"]), len(unanswerable)),
+        # Deprecated alias, kept so older artifacts still parse. The name has always meant the
+        # adversarial-string count above, never the partition cell. Do not read it as plausible-wrong.
         "plausible_wrong_answer_on_unanswerable": pct(
             sum(1 for r in unanswerable if r["plausible_wrong"]), len(unanswerable)),
         "unanswerable_partition": {
@@ -314,7 +411,12 @@ def main():
     ap.add_argument("--all", action="store_true", help="every sample that has a facts file")
     ap.add_argument("--json-out", help="write {summary, rows} for each sample to this path")
     ap.add_argument("--facts-dir", help="directory of <sample>.txt corpus files (default: facts/)")
+    ap.add_argument("--stop-list", choices=["v1","v2"], default="v1",
+                    help="v1 = 23-word list used for every number published before 29 Dec 2026; "
+                         "v2 = scikit-learn ENGLISH_STOP_WORDS (319 entries). Default v1.")
     args = ap.parse_args()
+    global STOP
+    STOP = STOP_V2 if args.stop_list == "v2" else STOP_V1
 
     corpus = Path(args.facts_dir) if args.facts_dir else FACTS
     samples = sorted(p.stem for p in corpus.glob("*.txt")) if args.all else [args.sample]
