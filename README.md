@@ -182,8 +182,8 @@ uvx --from neuro-agent-memory neuro-mcp
 | :--- | :--- |
 | `neuro_remember` | Save facts, one per line. A contradicting single-valued fact supersedes the old one and reports what it replaced. |
 | `neuro_recall` | Ask a question. Returns the matching facts, or `abstained: true` with an empty answer when it has nothing. |
-| `neuro_list` | List stored facts without asking a question: paginated, optionally filtered to one subject. |
-| `neuro_forget` | Delete a fact by id. Requires `confirm: true` and reports what it removed. |
+| `neuro_list` | List what is stored, newest first, without asking a question. `limit` (1-100, default 20) and `offset`. |
+| `neuro_forget` | Delete memories permanently by `neuron_ids`, the ids `neuro_recall` or `neuro_list` returned. |
 | `neuro_stats` | Stored facts, active count, store path, storage engine. |
 | `neuro_reset` | Wipe the store. Requires `confirm: true` and refuses otherwise. |
 
