@@ -47,11 +47,13 @@ what they are, and the whole 446-question block is restated rather than the cell
 
 Every number below is grader v2. The unanswerable block is the full four-way partition; nothing is
 collapsed into two cells.
+Both Neuro rows are at commit 1631c6b, stop list v2, and are read from the committed pooled
+summaries in `../locomo_fact_recall/runs/`; the other four rows are unchanged by that commit.
 
-| system | containment@1 | ceiling, within system | ceiling, common basis | containment@5 | lines | abstained | plausible-wrong | irrelevant-wrong | adversarial leak |
+| system | containment@1 | single-line oracle | ceiling, common basis | containment@5 | lines | abstained | plausible-wrong | irrelevant-wrong | adversarial leak |
 |---|---|---|---|---|---|---|---|---|---|
-| rules gate (`neuro`) | **11.0%** | **12.4%** | **23.8%** | 12.7% | 1.43 | 58.5% | 18.2% | 23.3% | 5.6% |
-| neural path (`neuro_neural`) | 15.6% | 23.8% | 23.8% | 24.7% | 4.99 | 0.0% | 79.6% | 20.4% | 39.0% |
+| rules gate (`neuro`) | **11.0%** | **12.4%** | **26.4%** | 12.7% | 1.16 | 60.3% | 17.9% | 21.7% | 6.7% |
+| neural path (`neuro_neural`) | 18.2% | 26.4% | 26.4% | 27.5% | 4.99 | 0.0% | 81.6% | 18.4% | 43.3% |
 | BM25 | 15.6% | 23.4% | 23.4% | 23.8% | 5.00 | 0.0% | 88.6% | 11.4% | 44.4% |
 | MiniLM dense | **17.1%** | 27.2% | 27.2% | 29.5% | 5.00 | 0.0% | 50.4% | 49.6% | 24.0% |
 | Mem0 OSS, as returned | **17.1%** | 32.9%* | 27.2% | 37.4%* | 19.99 | 0.0% | 68.2% | 31.8% | 35.7% |
