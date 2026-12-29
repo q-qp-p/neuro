@@ -1,4 +1,12 @@
 """Collect per-question scores + returned texts for Neuro, BM25, dense on corpus B."""
+import os, sys
+from pathlib import Path
+HERE = Path(__file__).resolve().parent
+BENCH = HERE.parent
+REPO = BENCH.parent
+sys.path.insert(0, str(BENCH / "locomo_fact_recall"))
+sys.path.insert(0, str(REPO))
+DATA = BENCH / "locomo_fact_recall" / "data" / "locomo10.json"
 import json, re, sqlite3, sys, time
 sys.path.insert(0, str(BENCH / "locomo_fact_recall"))
 sys.path.insert(0, str(REPO))
@@ -62,12 +70,3 @@ if __name__=='__main__':
         allout[s['sample_id']]=fn(s['sample_id'],lines,qa)
         print(which, s['sample_id'], len(lines), round(time.time()-t0,1), flush=True)
     json.dump(allout, open(HERE/f'{which}.json','w'))
-
-import os, sys
-from pathlib import Path
-HERE = Path(__file__).resolve().parent
-BENCH = HERE.parent
-REPO = BENCH.parent
-sys.path.insert(0, str(BENCH / "locomo_fact_recall"))
-sys.path.insert(0, str(REPO))
-DATA = BENCH / "locomo_fact_recall" / "data" / "locomo10.json"
