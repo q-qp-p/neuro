@@ -11,6 +11,7 @@ import json
 import math
 import os
 import shutil
+import tempfile
 import re
 import sys
 import time
@@ -1299,6 +1300,50 @@ def _write_msg(payload: Dict[str, Any]) -> None:
     sys.stdout.flush()
 
 
+DEMO_FACTS = (
+    "The Kestrel project ships on 14 March.",
+    "Kestrel's owner is Priya Raman.",
+    "Kestrel runs on two PostgreSQL nodes.",
+)
+DEMO_ASKS = (
+    "When does Kestrel ship?",
+    "How many people are on the Kestrel team?",
+)
+
+
+def run_demo() -> int:
+    """Three facts, two questions, on a throwaway store. No network, no LLM tokens.
+
+    The second question is the point of the demo: nothing about team size was ever stored,
+    so the answer is empty and it prints the line it nearly matched. "Never saved", "saved
+    wrong" and "saved but did not clear the gate" otherwise all look the same to a caller.
+    """
+    t0 = time.perf_counter()
+    print("Neuro demo: a throwaway store, three facts, two questions.\n")
+    with tempfile.TemporaryDirectory(prefix="neuro-demo-") as tmp:
+        engine = PersistentNeuroMCP(store_path=Path(tmp) / "demo.json")
+        for fact in DEMO_FACTS:
+            engine.remember(fact)
+            print(f"  saved: {fact}")
+        print()
+        for n, question in enumerate(DEMO_ASKS, 1):
+            result = engine.recall(question, top_k=5)
+            print(f"  ask {n}: {question}")
+            if result["abstained"]:
+                print(f"    -> returned nothing ({result['recall_ms']} ms)")
+                miss = result.get("nearest_miss")
+                if miss:
+                    print(f"       closest line: {miss['text']}")
+                    print(f"       {miss['score_mv']:.2f} mV against a 2.50 mV floor: it clears the floor but")
+                    print("       shares too few of the question's words, so it is not returned")
+            else:
+                for hit in result["hits"]:
+                    print(f"    -> {hit['text']}  ({hit['score_mv']:.2f} mV)")
+            print()
+    print(f"Done in {time.perf_counter() - t0:.1f} s. Nothing was written outside the temporary store.")
+    return 0
+
+
 def print_config_block() -> Dict[str, Any]:
     """The MCP client config block for this binary, with its real absolute path.
 
@@ -1352,6 +1397,7 @@ def main() -> None:
             "Usage:\n"
             "  neuro-mcp                 start the server on stdio\n"
             "  neuro-mcp --setup-rules   write the auto-memory rule block into detected agent configs\n"
+            "  neuro-mcp --demo          three facts, two questions, a throwaway store, about 3 s\n"
             "  neuro-mcp --print-config  print the MCP client config block, with this binary's absolute path\n"
             "  neuro-mcp --version       print the version\n"
             "  neuro-mcp --help          this text\n\n"
@@ -1365,6 +1411,8 @@ def main() -> None:
         except Exception:
             print("unknown")
         return
+    if "--demo" in sys.argv[1:]:
+        raise SystemExit(run_demo())
     if "--print-config" in sys.argv[1:]:
         print(json.dumps(print_config_block(), indent=2))
         return
