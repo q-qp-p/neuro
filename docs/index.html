@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Neuro — memory for AI agents that returns nothing when its retrieval is weak</title>
-<meta name="description" content="Neuro is a local memory layer for AI agents. Runs as an MCP server on CPU with zero LLM tokens, and abstains when its memory cannot answer.">
+<meta name="description" content="Neuro is a local memory layer for AI agents. Runs as an MCP server on CPU with zero LLM tokens, and returns nothing when the lines it retrieves score too low.">
 <link rel="icon" href="assets/favicon-32.png" sizes="32x32">
 <link rel="icon" href="assets/favicon-16.png" sizes="16x16">
 <link rel="apple-touch-icon" href="assets/icon-black.png">
@@ -34,7 +34,7 @@
 
   <section class="hero">
     <h1>Memory for AI&nbsp;agents that returns nothing when its retrieval is weak.</h1>
-    <p class="lede">Neuro is a local memory layer for AI agents. It runs as an MCP server on your CPU, with zero LLM tokens, no embeddings and no API key. When it does not know something, it says so.</p>
+    <p class="lede">Neuro is a local memory layer for AI agents. It runs as an MCP server on your CPU, with zero LLM tokens, no embeddings and no API key. When the lines it retrieves score too low and share too few of your question's words, it returns nothing rather than the lines it could not match well. That is a test of the retrieval, not a check that the fact is absent.</p>
     <div class="cmd"><code>pip install neuro-agent-memory</code></div>
     <p class="meta">Apache-2.0 · one dependency (numpy) · nothing leaves your machine</p>
   </section>
