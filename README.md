@@ -6,7 +6,7 @@ Neuro is a memory layer for AI agents that runs on your own machine. Your agent 
 
 The "or nothing" is the part the project cares about. Memory systems usually answer every query, and to the agent reading the result a confidently wrong fact looks identical to a true one. Neuro decides whether to answer before it answers: if the retrieved lines do not clear a score floor and share enough of the question's words, it returns an empty list, and the calling agent knows it has nothing rather than something plausible.
 
-On LoCoMo corpus B, 1,986 questions over 2,541 memory facts, that decision costs recall: Neuro carries the right answer's words in its five returned lines (the benchmark's `top_k=5`; the server's default is 12) 12.7% of the time, and refuses 60.3% of the questions that have no answer in memory. On the same corpus plain keyword search reaches 23.8% recall and refuses nothing, and open-source Mem0 reaches 37.4% over up to 20 returned lines, its own default, so on recall Neuro is last of the three systems measured (Mem0 at five lines is 29.5%, still ahead of Neuro). All three figures are corpus B on one stop list, from `benchmarks/unified_grader/unified_table.csv`. The abstention step is hand-written rules, not the neuron simulation the package also contains; the repository's benchmark is published so all of that can be checked and argued with rather than taken on trust.
+On LoCoMo corpus B, 1,986 questions over 2,541 memory facts, that decision costs recall: Neuro carries the right answer's words in its five returned lines (the benchmark's `top_k=5`; the server's default is 12) 12.5% of the time, and refuses 61.4% of the questions that have no answer in memory. On the same corpus plain keyword search reaches 23.8% recall and refuses nothing, and open-source Mem0 reaches 37.4% over up to 20 returned lines, its own default, so on recall Neuro is last of the three systems measured (Mem0 at five lines is 29.5%, still ahead of Neuro). All three figures are corpus B on one stop list, from `benchmarks/unified_grader/unified_table.csv`. The abstention step is hand-written rules, not the neuron simulation the package also contains; the repository's benchmark is published so all of that can be checked and argued with rather than taken on trust.
 
 One Python package, one SQLite file, CPU only, no API key, no account, nothing sent anywhere by default.
 
@@ -51,7 +51,7 @@ On 446 questions whose answer was never in memory:
 
 | corpus B, stop list v2, 446 unanswerable questions | Abstains | Plausibly wrong | Irrelevant |
 | :--- | ---: | ---: | ---: |
-| **Neuro** | **60.3%** | **17.9%** | **21.7%** |
+| **Neuro** | **61.4%** | **17.0%** | **21.5%** |
 | BM25 keyword search | 0% | 88.6% | 11.4% |
 | Mem0 (open source, local) | 0% | 68.2% | 31.8% |
 
@@ -72,11 +72,11 @@ not what a real memory looks like.
 ## Where it loses
 
 On 1,540 questions that could be answered from memory, Neuro returns the answer
-12.7% of the time.
+12.5% of the time.
 
 | corpus B, stop list v2, 1,540 answerable questions | Answer found | Abstains anyway |
 | :--- | ---: | ---: |
-| **Neuro** | **12.7%** | **34.0%** |
+| **Neuro** | **12.5%** | **34.9%** |
 | BM25 keyword search | 23.8% | 0% |
 | Mem0 (open source, local) | 37.4% | 0% |
 
@@ -92,7 +92,7 @@ answer, and 50.0% can be covered by up to five lines. Those are ceilings over th
 system's own returns.
 
 It is the worst retriever of the three, and it stays quiet on a third of the
-questions it could have answered. Mem0 finds the answer 2.9 times as often (37.4% against 12.7%). If
+questions it could have answered. Mem0 finds the answer 2.9 times as often (37.4% against 12.5%). If
 you need recall, use something else. Recall is the next thing being worked on.
 
 ### How this was measured
@@ -283,5 +283,5 @@ neuro/
 ---
 
 ## Honest Current Limits
-- **Unseen OOV / distant paraphrases:** a paraphrase that shares none of the question's words can still be missed. On LoCoMo corpus B the measured cost is the headline number above: the right answer's words appear in the five returned lines 12.7% of the time. The 30-case ablation below is a regression test, not evidence about this, and the `3/22` paraphrase figure in it is a smoke-test number at `v0.3.0`, kept only so a regression shows up.
+- **Unseen OOV / distant paraphrases:** a paraphrase that shares none of the question's words can still be missed. On LoCoMo corpus B the measured cost is the headline number above: the right answer's words appear in the five returned lines 12.5% of the time. The 30-case ablation below is a regression test, not evidence about this, and the `3/22` paraphrase figure in it is a smoke-test number at `v0.3.0`, kept only so a regression shows up.
 - **Privacy-safe continual self-learning:** Deferred to a future release (tracked in [Issue #12](https://github.com/theogchallenger/neuro/issues/12)).
