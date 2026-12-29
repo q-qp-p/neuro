@@ -1,0 +1,19 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.theogchallenger/neuro",
+  "title": "Neuro",
+  "description": "Local memory MCP server for AI agents. Runs on CPU, zero LLM tokens.",
+  "repository": {
+    "url": "https://github.com/theogchallenger/neuro",
+    "source": "github"
+  },
+  "version": "0.3.2",
+  "packages": [
+    {
+      "registryType": "pypi",
+      "identifier": "neuro-agent-memory",
+      "version": "0.3.2",
+      "transport": { "type": "stdio" }
+    }
+  ]
+}
