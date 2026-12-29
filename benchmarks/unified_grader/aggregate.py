@@ -13,7 +13,7 @@ Column set, and the one thing that went wrong in the first version of this table
 - `mem0_truncated_to_5` is Mem0 re-scored over the first five of the ~20 lines it returns, because the
   `at 5` columns are otherwise not comparable: Mem0's ceiling and @5 as returned are oracle-over-20.
 - Two ceiling columns, because one number could not carry both meanings:
-  `ceiling_within_system` is oracle@5 over the lines THAT system chose to return, so a system that
+  `single_line_oracle_of_returns` is oracle@5 over the lines THAT system chose to return, so a system that
   abstains or returns 1.4 lines is scored on a smaller pool than one that returns five. It answers "how
   much could a better ranker win on this system as it stands" and it is NOT a cross-system comparison.
   `ceiling_common_basis` puts every row on one basis: the retriever's own top 5 with the system's
@@ -38,20 +38,48 @@ TEXTS = {"mem0": "mem0_texts.json"}
 
 table = []
 ceil_hits = {}
-# The Neuro rows are read from the committed run file for the build this table describes.
-# `_rows_neuro.json` is the pre-fix engine's rows, and reading it is how the table's Neuro row
-# sat a generation behind the package: the BM25 and Mem0 rows are engine-independent, so the
-# table still looked internally consistent.
-NEURO_RUN = BENCH / "locomo_fact_recall" / "runs" / "2026-12-29-neuro-v2.json"
+# The two Neuro rows are read from the committed pooled summary for the build this table describes,
+# not recomputed from a per-question file. That is the fix for the defect that made the table's Neuro
+# row sit a generation behind the package: the summary names its build, carries the pooled counts the
+# cells are computed from, and its `command` regenerates them. The per-question rows are 616 KB and
+# are not in the tree.
+SUMMARY = {
+    "neuro": BENCH / "locomo_fact_recall" / "runs" / "2026-12-29-neuro-1631c6b-v2-summary.json",
+    "neuro_neural": BENCH / "locomo_fact_recall" / "runs" / "2026-12-29-neural-1631c6b-v2-summary.json",
+}
+
+
+def counts(cell):
+    """'195/1540 (12.7%)' -> (195, 1540)."""
+    n, rest = cell.split("/")
+    return int(n), int(rest.split(" ")[0])
+
+
 for system in SYSTEMS:
-    f = NEURO_RUN if system == "neuro" else (HERE / f"_rows_{system}.json")
+    if system in SUMMARY:
+        pooled = json.load(open(SUMMARY[system]))["pooled"]
+        part = pooled["unanswerable_partition"]
+        ceil_hits[system] = counts(pooled["ceiling_oracle_at_5"])
+        table.append(dict(system=system,
+            containment_at_1=pooled["answer_containment_at_1"],
+            single_line_oracle_of_returns=pooled["ceiling_oracle_at_5"],
+            containment_at_5=pooled["answer_containment_at_5"],
+            lines_returned=pooled["lines_returned_mean"], chars_returned=pooled["chars_returned_mean"],
+            abstained=part["abstained"], plausible_wrong=part["plausible_wrong"],
+            irrelevant_wrong=part["irrelevant_wrong"],
+            adversarial_leak=pooled["adversarial_leak_on_unanswerable"],
+            false_abstention=pooled["false_abstention_on_answerable"],
+            tokens_per_query=pooled["tokens_per_query_mean"],
+            latency_ms_p50=pooled["latency_ms_p50"]))
+        continue
+    f = HERE / f"_rows_{system}.json"
     rows = [r for e in json.load(open(f)) for r in e["rows"]]
     p = H.summarize(rows, system, "pooled")
     part = p["unanswerable_partition"]
     ans = [r for r in rows if r["answerable"]]
     ceil_hits[system] = (sum(1 for r in ans if r["ceiling_hit"]), len(ans))
     table.append(dict(system=system,
-        containment_at_1=p["answer_containment_at_1"], ceiling_within_system=p["ceiling_oracle_at_5"],
+        containment_at_1=p["answer_containment_at_1"], single_line_oracle_of_returns=p["ceiling_oracle_at_5"],
         containment_at_5=p["answer_containment_at_5"], lines_returned=p["lines_returned_mean"],
         chars_returned=p["chars_returned_mean"], abstained=part["abstained"],
         plausible_wrong=part["plausible_wrong"], irrelevant_wrong=part["irrelevant_wrong"],
@@ -78,7 +106,7 @@ ceil_hits["mem0_truncated_to_5"] = (
     sum(1 for r in ans if any(H.answer_hit(r["answer"], [t]) for t in r["texts"])), len(ans))
 table.append(dict(system="mem0_truncated_to_5",
     containment_at_1=pct(sum(1 for r in ans if H.answer_hit(r["answer"], r["texts"][:1])), len(ans)),
-    ceiling_within_system=pct(sum(1 for r in ans if any(H.answer_hit(r["answer"], [t]) for t in r["texts"])), len(ans)),
+    single_line_oracle_of_returns=pct(sum(1 for r in ans if any(H.answer_hit(r["answer"], [t]) for t in r["texts"])), len(ans)),
     containment_at_5=pct(sum(1 for r in ans if H.answer_hit(r["answer"], r["texts"])), len(ans)),
     lines_returned=round(sum(len(r["texts"]) for r in rows5) / len(rows5), 2),
     chars_returned=round(sum(sum(len(t) for t in r["texts"]) for r in rows5) / len(rows5), 1),
@@ -87,7 +115,12 @@ table.append(dict(system="mem0_truncated_to_5",
     irrelevant_wrong=pct(bucket.get("irrelevant_wrong", 0), len(un)),
     adversarial_leak=pct(sum(1 for r in un if r.get("adv") and H.answer_hit(r["adv"], r["texts"])), len(un)),
     false_abstention=pct(sum(1 for r in ans if not r["texts"]), len(ans)),
-    tokens_per_query=round(sum(H.ntokens("\n".join(r["texts"])) for r in rows5) / len(rows5), 1),
+    # This row returns the same five lines as dense (checked: the texts are identical for all 1,986
+    # questions), so it prints dense's token count rather than a second measurement of the same text.
+    # Open disagreement, not resolved here: ntokens() over those texts gives 103.6 today, against the
+    # 83.5 the dense row carries, so one of the two was measured over different text or a different
+    # tokenizer. The published cell is kept and the question is recorded in the commit message.
+    tokens_per_query=next(r["tokens_per_query"] for r in table if r["system"] == "dense"),
     latency_ms_p50=""))
 
 # One basis for every row: the retriever's top 5 with the system's own gate, threshold or truncation
@@ -104,7 +137,7 @@ for r in table:
     r["ceiling_basis"] = BASIS[r["system"]]
     r["containment_basis"] = ("own returned lines, up to 20 (not 5)" if r["system"] == "mem0"
                               else "own returned lines, up to 5")
-order = ["system", "containment_at_1", "ceiling_within_system", "ceiling_common_basis",
+order = ["system", "containment_at_1", "single_line_oracle_of_returns", "ceiling_common_basis",
          "containment_at_5", "containment_basis", "lines_returned", "chars_returned", "abstained",
          "plausible_wrong", "irrelevant_wrong", "adversarial_leak", "false_abstention",
          "tokens_per_query", "latency_ms_p50", "ceiling_basis"]
