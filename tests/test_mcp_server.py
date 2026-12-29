@@ -220,7 +220,16 @@ class TestNeuroMCPServer(unittest.TestCase):
             self.assertTrue(res["cleared"])
             self.assertEqual(mcp.stats()["neurons_allocated"], 0)
 
-    def test_zero_word_overlap_semantic_recall(self) -> None:
+    def test_zero_word_overlap_needs_more_than_a_shared_tag(self) -> None:
+        """A shared semantic tag is a candidate, not evidence, so zero-overlap recall is gone.
+
+        "What vehicle do I drive?" against "I own a Honda Civic." shares no words; the only link
+        is the vehicle tag. Measured: that row scores 0.4 mV against a 2.5 floor, and its best
+        word similarity through the neocortex bridge is 0.379 against a 0.38 floor. A tag may
+        surface a row, but the row has to carry its own score and its own alignment, so this
+        abstains. The same rule is what stops "What truck does the company own?" from answering
+        with a stored scooter.
+        """
         with tempfile.TemporaryDirectory() as tmpdir:
             store = Path(tmpdir) / "sem.json"
             mcp = PersistentNeuroMCP(store_path=store)
@@ -232,8 +241,7 @@ class TestNeuroMCPServer(unittest.TestCase):
 
             # Literally zero shared words ("own"/"Honda"/"Civic" vs "vehicle"/"drive")
             veh = mcp.recall("What vehicle do I drive?")
-            self.assertFalse(veh["abstained"])
-            self.assertIn("Honda Civic", veh["answer"])
+            self.assertTrue(veh["abstained"], veh["answer"])
 
             # Unknown entity with known semantic concept ("database") must still abstain
             zeus = mcp.recall("What database does Project Zeus use?")
