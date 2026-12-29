@@ -22,7 +22,7 @@
    "plausible_wrong": "364/446 (81.6%)",
    "irrelevant_wrong": "82/446 (18.4%)"
   },
-  "tokens_per_query_mean": 111.2,
+  "tokens_per_query_mean": 88.9,
   "lines_returned_mean": 4.99,
   "chars_returned_mean": 442.6,
   "latency_ms_p50": 19.72
@@ -283,6 +283,7 @@
   "when": "2026-12-29T18:46Z",
   "command": "python3 benchmarks/locomo_fact_recall/harness.py --system neuro_neural --all --facts-dir obs --stop-list v2",
   "matched": "every count reproduces exactly: 281 at one line, 424 at five, 407 oracle, partition 364/82, 193 leak, 4.99 lines, 442.6 chars",
-  "not_matched": "tokens_per_query_mean 111.3 against 111.2 here (0.1 token), and latency_ms_p50 16.1 against 19.72; wall clock is hardware, and the published cells are kept"
+  "not_matched": "latency_ms_p50 16.1 on the re-running machine against 19.72 here; wall clock is hardware, so the published cell is kept",
+  "tokens": "tokens_per_query_mean is 88.9 with tiktoken (cl100k) installed, against 111.3 measured before it was installed; the difference is the len(text)//4 fallback, now an error."
  }
 }
