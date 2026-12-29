@@ -739,10 +739,7 @@ class PersistentNeuroMCP:
                 if entities and not all(re.search(rf"\b{re.escape(ent)}\b", txt_low) for ent in entities):
                     continue
 
-                txt_sem_tags = self._semantic_tags(txt_low) if q_sem_tags else set()
-                sem_match = bool(q_sem_tags & txt_sem_tags)
-
-                if branch_vecs and not sem_match:
+                if branch_vecs:
                     cand_words = re.findall(r"[a-z0-9]{2,}", txt_low)
                     cand_tok_maps: List[Dict[int, float]] = []
                     for cw in cand_words:
@@ -785,7 +782,7 @@ class PersistentNeuroMCP:
                         ):
                             continue
 
-                if mv < pv_floor and not (sem_match and mv >= min_mv):
+                if mv < pv_floor:
                     continue
                 if txt in seen_t:
                     continue
@@ -926,16 +923,22 @@ class PersistentNeuroMCP:
                     search_q, top_k=max(top_k * 2, 16), candidate_limit=150, superseded_flag=0
                 )
                 if q_sem_tags:
-                    seen_ep = {int(h["ep_idx"]): h for h in raw_hits}
-                    for h_sem in self.store.get_active_by_sem_tags(q_sem_tags, limit=100):
-                        ep_idx = int(h_sem["ep_idx"])
-                        if ep_idx not in seen_ep:
-                            entry = {"ep_idx": ep_idx, "score_mv": 3.5, "text": str(h_sem["text"])}
-                            seen_ep[ep_idx] = entry
-                            raw_hits.append(entry)
-                        elif float(seen_ep[ep_idx]["score_mv"]) < 3.5:
-                            seen_ep[ep_idx]["score_mv"] = 3.5
-                    raw_hits.sort(key=lambda h: float(h["score_mv"]), reverse=True)
+                    # A semantic tag is a candidate generator, not evidence. Rows it adds are
+                    # scored on the same path as every other candidate - a fixed score put them
+                    # above the floor and skipped the word-alignment check, so "what truck does
+                    # the company own" answered with a stored scooter. A tag may surface a row;
+                    # it may not vouch for it.
+                    seen_ep = {int(h["ep_idx"]) for h in raw_hits}
+                    tag_rows = [
+                        (int(h_sem["ep_idx"]), str(h_sem["text"]))
+                        for h_sem in self.store.get_active_by_sem_tags(q_sem_tags, limit=100)
+                        if int(h_sem["ep_idx"]) not in seen_ep
+                    ]
+                    if tag_rows:
+                        tag_scores = self.store.score_texts(search_q, [t for _, t in tag_rows])
+                        for (ep_idx, text), mv in zip(tag_rows, tag_scores):
+                            raw_hits.append({"ep_idx": ep_idx, "score_mv": float(mv), "text": text})
+                        raw_hits.sort(key=lambda h: float(h["score_mv"]), reverse=True)
 
                 # The nearest miss is what the store found before the gate decided to abstain.
                 # A user who gets an empty answer needs to see that something was close, otherwise
