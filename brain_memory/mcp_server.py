@@ -1126,7 +1126,21 @@ def _write_msg(payload: Dict[str, Any]) -> None:
 def main() -> None:
     if "--setup-rules" in sys.argv[1:]:
         paths = setup_auto_memory_rules()
-        print(json.dumps({"updated_rule_files": paths}, indent=2))
+        base = Path.home()
+        probes = (
+            ("Claude Code (~/.claude/CLAUDE.md)", base / ".claude"),
+            ("Cursor (~/.cursor/rules/neuro-memory.mdc)", base / ".cursor"),
+            ("Gemini/Antigravity (~/.gemini/GEMINI.md)", base / ".gemini"),
+        )
+        print(json.dumps({
+            "updated_rule_files": paths,
+            "detected_agents": [label for label, probe in probes if probe.exists()],
+            "not_detected": [label for label, probe in probes if not probe.exists()],
+            "claude_desktop": (
+                "Claude Desktop is not configured by this command. Paste the Custom Instructions block "
+                "from the README into Settings -> Profile -> Custom Instructions."
+            ),
+        }, indent=2))
         return
 
     server = PersistentNeuroMCP()
