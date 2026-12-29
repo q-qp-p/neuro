@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """LoCoMo fact-ingestion recall benchmark: Neuro vs plain BM25 vs Mem0.
 
-This is the harness that produced the numbers quoted in the top-level README
-(11.5% answer containment for Neuro, 18.7% BM25, 28.1% Mem0; 47.1% false
-abstention; 70.0% abstention on unanswerable questions; 4.0% adversarial-answer leak,
-7.0% plausible-but-wrong).
+The numbers live in the tables, not in this docstring: `benchmarks/unified_grader/unified_table.csv`
+for corpus B (the figures quoted in the top-level README) and `README.md` next to this file for
+corpus A and the build history. Numbers hard-coded here go stale and then match nothing, which is
+how the previous set (11.5 / 18.7 / 28.1) ended up describing corpus A in a sentence about corpus B.
 
 What it measures
 ----------------
