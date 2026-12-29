@@ -134,26 +134,26 @@ stop list there is v2.
 
 | system | containment@5 | **containment@1** | lines | chars | false abstention | abstains on unanswerable | leaks adversarial | tokens/query | p50 |
 |---|---|---|---|---|---|---|---|---|---|
-| **Neuro** | 196/1,540 (12.7%) | **169/1,540 (11.0%)** | 1.43 | 111.5 | 32.5% | 58.5% | 5.6% | 22.5 | 20.3 ms |
+| **Neuro** | 213/1,540 (13.8%) | **178/1,540 (11.6%)** | 1.44 | 128.4 | 32.1% | 56.3% | 6.7% | 32.4 | 21.9 ms |
 | SQLite FTS5 BM25 | 366/1,540 (23.8%) | **240/1,540 (15.6%)** | 5.00 | 440.9 | 0.0% | 0.0% | 44.4% | 89.0 | 0.22 ms |
 | Mem0 OSS 2.2.1 storage mode | 576/1,540 (37.4%) | **264/1,540 (17.1%)** | 19.99 | 1,681.5 | 0.0% | 0.0% | 35.7% | 337.4 | 11.4 ms |
 
-At containment@5 Mem0 leads Neuro by 24.7 points; at containment@1 it leads by 6.1. Most of that
-apparent advantage was the twenty lines it returns per query. Against BM25 the gap falls from 11.1
-points at @5 to 4.6 at @1, so roughly half of Neuro's recall deficit on this corpus was volume and the
-other half is real.
+At containment@5 Mem0 leads Neuro by 23.6 points; at containment@1 it leads by 5.5. Most of that
+apparent advantage was the twenty lines it returns per query. Against BM25 the gap falls from 10.0
+points at @5 to 4.0 at @1, so most of Neuro's recall deficit against keyword search on this corpus is
+volume - it returns 1.44 lines where BM25 returns five - rather than ranking.
 
 Partition of the 446 (counts first, percentages rounded to one decimal from the count):
 
 | system | abstained | plausible but wrong | answered, under half the question's tokens |
 |---|---|---|---|
-| Neuro | 261 (58.5%) | 54 (12.1%) | 131 (29.4%) |
-| BM25 | 0 (0.0%) | 411 (92.2%) | 35 (7.8%) |
-| Mem0 | 0 (0.0%) | 266 (59.6%) | 180 (40.4%) |
+| Neuro | 251 (56.3%) | 89 (20.0%) | 106 (23.8%) |
+| BM25 | 0 (0.0%) | 395 (88.6%) | 51 (11.4%) |
+| Mem0 | 0 (0.0%) | 304 (68.2%) | 142 (31.8%) |
 
 **Do not confuse plausible-but-wrong with the adversarial-answer leak.** The harness also reports
 `leaks_adversarial_answer`, which counts only answers whose returned text contains LoCoMo's
-`adversarial_answer` string for that question: 22/446 (4.9%) for Neuro on corpus B. That is a
+`adversarial_answer` string for that question: 30/446 (6.7%) for Neuro on corpus B. That is a
 stricter, different metric. It must never be quoted as plausible-but-wrong, or the other way round.
 
 ## The date-prefix trap (read before you build a corpus)
