@@ -1,5 +1,16 @@
 <!-- mcp-name: io.github.theogchallenger/neuro -->
 
+## What this is
+
+Neuro is a memory layer for AI agents that runs on your own machine. Your agent hands it text to remember; later it asks a question and gets back the lines that match, or nothing at all.
+
+The "or nothing" is the part the project cares about. Memory systems usually answer every query, and to the agent reading the result a confidently wrong fact looks identical to a true one. Neuro decides whether to answer before it answers: if the retrieved lines do not clear a score floor and share enough of the question's words, it returns an empty list, and the calling agent knows it has nothing rather than something plausible.
+
+On LoCoMo, 1,986 questions over 2,541 memory facts, that decision costs recall. Neuro carries the right answer's words in its five returned lines 12.3% of the time, and refuses 58.5% of the questions that have no answer in memory. Plain keyword search on the same corpus reaches 22.8% recall and refuses nothing, so on recall Neuro is last of the three systems measured. The abstention step is hand-written rules, not the neuron simulation the package also contains; the repository's benchmark is published so all of that can be checked and argued with rather than taken on trust.
+
+One Python package, one SQLite file, CPU only, no API key, no account, nothing sent anywhere by default.
+
+
 <p align="center">
   <img src="assets/neuro-mark.png" width="88" alt="Neuro">
 </p>
