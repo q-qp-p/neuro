@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "neuro-agent-memory"
-version = "0.3.2"
+version = "0.3.3"
 description = "Zero-LLM local biophysical memory MCP server for AI agents (CPU-only, million-row SQLite WAL + FTS5)."
 readme = "README.md"
 license = {text = "Apache-2.0"}
