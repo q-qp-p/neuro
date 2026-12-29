@@ -1,0 +1,49 @@
+name: benchmark
+
+# Run by hand, not on every commit: the LoCoMo corpus needs a 2.8 MB download and
+# about two minutes of CPU, and a benchmark that runs on every push stops being read.
+on:
+  workflow_dispatch:
+
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: python -m pip install numpy
+
+      - name: 30-case ablation (10,000 distractors)
+        run: python benchmarks/ablation_benchmark.py | tee ablation.txt
+
+      - name: LoCoMo corpus A (1,540 answerable, 446 unanswerable)
+        working-directory: benchmarks/locomo_fact_recall
+        run: |
+          python fetch_locomo.py
+          python harness.py --system neuro --all --json-out ../../locomo_corpus_a.json | tee ../../locomo_a.txt
+
+      - name: Job summary
+        run: |
+          {
+            echo "## 30-case ablation"
+            echo '```'
+            sed -n '/=== 30-Case/,$p' ablation.txt
+            echo '```'
+            echo
+            echo "## LoCoMo corpus A, pooled"
+            echo '```json'
+            tail -32 locomo_a.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the raw results
+        uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-results
+          path: |
+            ablation.txt
+            locomo_a.txt
+            locomo_corpus_a.json
