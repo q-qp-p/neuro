@@ -10,6 +10,7 @@ from contextlib import contextmanager
 import json
 import math
 import os
+import shutil
 import re
 import sys
 import time
@@ -1298,6 +1299,40 @@ def _write_msg(payload: Dict[str, Any]) -> None:
     sys.stdout.flush()
 
 
+def print_config_block() -> Dict[str, Any]:
+    """The MCP client config block for this binary, with its real absolute path.
+
+    A bare "neuro-mcp" in a client config is the FileNotFoundError every installer hits:
+    GUI clients do not inherit a shell PATH. install.sh works around that by writing the
+    venv path itself, but a pip user has no equivalent, so they hand-edit JSON and paste
+    a placeholder. This prints the block instead of describing it.
+    """
+    binary = shutil.which("neuro-mcp") or str(Path(sys.argv[0]).resolve())
+    entry = {"command": binary, "args": []}
+    home = Path.home()
+    candidates = [
+        ("Claude Desktop (macOS)", home / "Library" / "Application Support" / "Claude" / "claude_desktop_config.json"),
+        ("Claude Desktop (Linux)", home / ".config" / "Claude" / "claude_desktop_config.json"),
+        ("Cursor", home / ".cursor" / "mcp.json"),
+        ("Claude Code (this directory)", Path.cwd() / ".mcp.json"),
+    ]
+    detected = [(label, path) for label, path in candidates if path.exists()]
+    out: Dict[str, Any] = {
+        "binary": binary,
+        "block": {"mcpServers": {"neuro": dict(entry)}},
+        "detected_clients": [
+            {"client": label, "config_path": str(path), "config": {"mcpServers": {"neuro": dict(entry)}}}
+            for label, path in detected
+        ],
+    }
+    if not detected:
+        out["note"] = (
+            "No MCP client config found. Paste the block above into your client's MCP config, "
+            "or run: claude mcp add neuro -- " + binary
+        )
+    return out
+
+
 def main() -> None:
     if any(a in ("-h", "--help") for a in sys.argv[1:]):
         print(
@@ -1305,6 +1340,7 @@ def main() -> None:
             "Usage:\n"
             "  neuro-mcp                 start the server on stdio\n"
             "  neuro-mcp --setup-rules   write the auto-memory rule block into detected agent configs\n"
+            "  neuro-mcp --print-config  print the MCP client config block, with this binary's absolute path\n"
             "  neuro-mcp --version       print the version\n"
             "  neuro-mcp --help          this text\n\n"
             "Store: $NEURO_STORE_PATH, default ~/.neuro/memory.json"
@@ -1316,6 +1352,9 @@ def main() -> None:
             print(_v("neuro-agent-memory"))
         except Exception:
             print("unknown")
+        return
+    if "--print-config" in sys.argv[1:]:
+        print(json.dumps(print_config_block(), indent=2))
         return
     if "--setup-rules" in sys.argv[1:]:
         paths = setup_auto_memory_rules()
