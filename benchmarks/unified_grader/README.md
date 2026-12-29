@@ -1,7 +1,7 @@
 # One grader, one corpus, every system
 
-Pre-registrations: `PRE_REGISTRATION.md` (the table) and `PRE_REGISTRATION-OVERLAP.md` (the overlap
-analysis), both written before their run. Output: `unified_table.csv`. Overlap output: `overlap_matrix.csv`
+Pre-registrations: `PRE_REGISTRATION.md` (the table) and the overlap pre-registration, both written before
+their run. The overlap one is reproduced in full at the end of this file, under "Pre-registration: overlap". Output: `unified_table.csv`. Overlap output: `overlap_matrix.csv`
 and the full transcript `overlap_run.txt`. Per-system rows: `_rows_<system>.json`. Grader:
 `../locomo_fact_recall/harness.py` with `--stop-list v2`.
 
@@ -101,7 +101,7 @@ system (rules gate 18.2% plausible / 23.3% irrelevant by both routes).
 
 ## Overlap: are the five answer-bearing pools one pool?
 
-Pre-registered in `PRE_REGISTRATION-OVERLAP.md` before this ran. One correction to that pre-registration,
+Pre-registered before this ran; the pre-registration is reproduced in full at the end of this file. One correction to that pre-registration,
 recorded rather than edited: it named `_rows_<system>.json` as the source and said each row carries the
 returned `texts`. It does not, so `overlap.py` reads the same five retrievals from the collectors' saved
 texts in `../locomo_refusal_curve/` and recomputes the ceiling with the same grader. The check that these
@@ -250,3 +250,54 @@ python pool_union.py          # writes pool_union.json: unions at k=5 and k=20 o
 dense row and `mem0ai` for the Mem0 row. A system that cannot be imported is a missing row, not a bent
 setup. `aggregate.py` and `overlap.py` read the saved texts in `../locomo_refusal_curve/`; Mem0's texts are
 `mem0_texts.json`, written by `collect_mem0_texts.py`.
+
+---
+
+## Pre-registration: overlap
+
+Reproduced here in full, because the standalone file was dropped by the upload that created this
+directory. The canonical copy lives in the private research repository; this section is the same text.
+
+# Pre-registration: are the five answer-bearing pools one pool or several?
+
+Written before the run, 2026-12-29. Companion to `PRE_REGISTRATION.md`; same corpus, same rows.
+
+## Question
+
+The ceiling table measures every system against itself: oracle@5 versus achieved top-1. If the systems
+retrieve substantially the same lines, those ceilings are not four headrooms, they are one headroom
+described four times, and "move to the neural path because it has more headroom" would be wrong.
+
+## Data
+
+`_rows_<system>.json` for the five systems, joined on (conversation, question text). Every row carries the
+returned `texts`, the gold `answer`, and `ceiling_hit`. No system is re-run: this reads rows that exist.
+
+## Definitions, fixed now
+
+1. **Line-set Jaccard(s,t)** = over all joined questions, the mean of |L_s ∩ L_t| / |L_s ∪ L_t| where L is
+   the set of returned lines **truncated to the first 5** for every system. Truncation is fixed because
+   Mem0 returns ~20 lines and would otherwise be penalised for size alone.
+2. **Answer-bearing set A_s** = questions where the gold answer is fully contained in at least one line
+   system s returned (the same rule as the ceiling column).
+3. **Pool overlap** = Jaccard(A_s, A_t) over questions.
+4. **Distinct pools** = number of connected components of the graph on the five systems, with an edge when
+   Jaccard(A_s, A_t) >= 0.5. The threshold is fixed now, not chosen after seeing numbers.
+5. **Exclusive** = questions in A_s that are in no other system's A.
+
+## Predictions, recorded before the run
+
+- Line-set Jaccard will be low between Mem0 and the rest, higher between bm25 and dense than either is
+  with neuro.
+- A_neural, A_bm25 and A_dense will overlap heavily (>= 0.5): all three return five nearby lines from the
+  same corpus.
+- At least two distinct pools, most likely {neuro} alone and {neural, bm25, dense, mem0} together, because
+  the rules gate returns 1.43 lines and therefore a much smaller answer-bearing set.
+- If it comes out as one pool, the README recommendation - that headroom lives on the dense retrievers -
+  is wrong and gets corrected at the top of the file, not in a footnote.
+
+## What would change a conclusion
+
+If the components collapse to one, the ceiling is a property of the corpus and the embedding, not of the
+path. If neuro forms its own component, its 12.4% ceiling is a genuinely separate and smaller pool and the
+recommendation stands.
