@@ -228,7 +228,7 @@ number each.
 | `refusal` / `abstained` / `false_abstention` | the same behaviour, abstaining | measured on unanswerable questions it is `refusal`; on answerable questions it is `false_abstention` | `abstained` column, and `results.csv` column `abstain` |
 | `containment` | token containment of the gold answer, not answer correctness | a returned line that merely carries the tokens counts | every `containment_*` column |
 | `containment@5` | over a system's first five returned lines | for Mem0 as returned it is over ~20, because it returns 20 | new `containment_basis` column in `unified_table.csv` says which |
-| `ceiling` | within system, over the lines it chose to return | common basis, the retriever's top 5 with the gate removed | `ceiling_within_system`, `ceiling_common_basis` |
+| `ceiling` | within system, over the lines it chose to return | common basis, the retriever's top 5 with the gate removed | `single_line_oracle_of_returns`, `ceiling_common_basis` |
 | `score` | Neuro's `score_mv` | MiniLM cosine, or a negated BM25 rank | curve JSONs carry one scalar per question on each system's own scale, not comparable across systems |
 | `coverage` | 0.838 at MiniLM top-5 | 0.728 at top-1, 0.671 on Neuro's 1.4-line returns | `../discrimination/README.md`, the number moves with pool size |
 | `AUC` | discrimination between answerable and unanswerable | refusal quality on the curve | 0.629 / 0.781 are the first; the curve AUC is the second |
