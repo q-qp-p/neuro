@@ -6,7 +6,7 @@ Neuro is a memory layer for AI agents that runs on your own machine. Your agent 
 
 The "or nothing" is the part the project cares about. Memory systems usually answer every query, and to the agent reading the result a confidently wrong fact looks identical to a true one. Neuro decides whether to answer before it answers: if the retrieved lines do not clear a score floor and share enough of the question's words, it returns an empty list, and the calling agent knows it has nothing rather than something plausible.
 
-On LoCoMo, 1,986 questions over 2,541 memory facts, that decision costs recall. Neuro carries the right answer's words in its five returned lines (the benchmark's `top_k=5`; the server's default is 12) 13.6% of the time, and refuses 56.3% of the questions that have no answer in memory (`main 209616d`, `benchmarks/locomo_fact_recall/runs/2026-12-29-neuro-v1.json`). Plain keyword search on the same corpus reaches 22.8% recall and refuses nothing, and open-source Mem0 reaches 37.4%, so on recall Neuro is last of the three systems measured. The abstention step is hand-written rules, not the neuron simulation the package also contains; the repository's benchmark is published so all of that can be checked and argued with rather than taken on trust.
+On LoCoMo corpus B, 1,986 questions over 2,541 memory facts, that decision costs recall. Neuro carries the right answer's words in its five returned lines (the benchmark's `top_k=5`; the server's default is 12) 12.7% of the time, and refuses 58.5% of the questions that have no answer in memory. On the same corpus plain keyword search reaches 23.8% recall and refuses nothing, and open-source Mem0 reaches 37.4%, so on recall Neuro is last of the three systems measured. All three figures are corpus B on one stop list, from `benchmarks/unified_grader/unified_table.csv`. The abstention step is hand-written rules, not the neuron simulation the package also contains; the repository's benchmark is published so all of that can be checked and argued with rather than taken on trust.
 
 One Python package, one SQLite file, CPU only, no API key, no account, nothing sent anywhere by default.
 
@@ -37,19 +37,17 @@ Neuro abstains when its memory cannot answer.
 ## Where it loses
 
 On 1,540 questions that could be answered from memory, Neuro returns the answer
-13.6% of the time.
+12.7% of the time.
 
-These numbers moved twice on 29 Dec and both builds are listed, because the code changed and the
-measurement did not: the near-miss guard (`d4b9e37`) cost 1.1 points of recall and 2.4 of false
-abstention, and the ingest fix (`c0edce3`) recovered 2.4 and 2.8. Read the row for the build you are
-running.
-
-| 1,540 answerable questions | Answer found@5 | Abstains anyway |
+| corpus B, stop list v2, 1,540 answerable questions | Answer found@5 | Abstains anyway |
 | :--- | ---: | ---: |
-| **Neuro `209616d` (current)** | **13.6%** | **32.1%** |
-| Neuro `23e33fb` (before both fixes) | 12.3% | 32.5% |
-| BM25 keyword search | 22.8% | 0% |
-| Mem0 (open source, local) | 36.0% | 0% |
+| **Neuro** | **12.7%** | **32.5%** |
+| BM25 keyword search | 23.8% | 0% |
+| Mem0 (open source, local) | 37.4% | 0% |
+
+Every cell above is read from `benchmarks/unified_grader/unified_table.csv`. The build-by-build
+history, and the run files behind the numbers that moved on 29 Dec, are in
+`benchmarks/locomo_fact_recall/README.md`.
 
 It is the worst retriever of the three, and it stays quiet on a third of the
 questions it could have answered. Mem0 finds the answer three times as often. If
@@ -59,12 +57,13 @@ you need recall, use something else. Recall is the next thing being worked on.
 
 On 446 questions whose answer was never in memory:
 
-| 446 unanswerable questions | Abstains | Plausibly wrong | Irrelevant |
+| corpus B, stop list v2, 446 unanswerable questions | Abstains | Plausibly wrong | Irrelevant |
 | :--- | ---: | ---: | ---: |
-| **Neuro `209616d` (current)** | **56.3%** | **13.2%** | **30.5%** |
-| Neuro `23e33fb` (before both fixes) | 58.5% | 12.1% | 29.4% |
-| BM25 keyword search | 0% | 90.4% | 9.6% |
-| Mem0 (open source, local) | 0% | 59.6% | 40.4% |
+| **Neuro** | **58.5%** | **18.2%** | **23.3%** |
+| BM25 keyword search | 0% | 88.6% | 11.4% |
+| Mem0 (open source, local) | 0% | 68.2% | 31.8% |
+
+Same source: `benchmarks/unified_grader/unified_table.csv`.
 
 56% of the single-hop questions here ask for something that appears in none of
 the dataset's own fact lines, so these rates are measured over questions a
