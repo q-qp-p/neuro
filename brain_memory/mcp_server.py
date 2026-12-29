@@ -198,6 +198,14 @@ class PersistentNeuroMCP:
                 if fcntl is not None:
                     fcntl.flock(lock_file.fileno(), fcntl.LOCK_UN)
 
+    # A comma only separates two facts when what follows it can stand on its own, which means it
+    # carries its own subject. "Caroline has known her friends for 4 years, since she moved" and
+    # "Atul is building Neuro, an open-source memory layer" are one fact with an aside; split at the
+    # comma and the aside becomes a memory with no subject, which recall can then never match.
+    _CLAUSE_SUBJECT_RE = re.compile(
+        r"^(?:it|they|he|she|we|you|i|this|that|these|those)\b", re.IGNORECASE
+    )
+
     @staticmethod
     def _split_clauses(text: str) -> List[str]:
         parts = [p.strip() for p in re.split(r"[\n;]+|(?<=[.!?])\s+", text) if p.strip()]
@@ -205,7 +213,12 @@ class PersistentNeuroMCP:
         for p in parts:
             if len(p) > 65:
                 sub = [s.strip() for s in re.split(r",\s+and\s+|(?<!\d),\s+(?!\d)", p) if len(s.strip()) >= 4]
-                out.extend(sub if sub else [p])
+                if sub and len(sub) > 1 and all(
+                    PersistentNeuroMCP._CLAUSE_SUBJECT_RE.match(s) for s in sub[1:]
+                ):
+                    out.extend(sub)
+                else:
+                    out.append(p)
             else:
                 out.append(p)
         raw_clauses = out or [text]
