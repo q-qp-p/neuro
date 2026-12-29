@@ -253,11 +253,11 @@ python3 benchmarks/prompt_cache_benchmark.py  # 10-turn KV-cache prefix reuse si
 | :--- | :--- | :--- | :--- | :--- |
 | **10 Lines** | `5/5` in **`1.87 ms`** | `abstained` in **`1.19 ms`** | **`64.25%`** (`192` vs `537` chars) | `0` LLM tokens |
 | **10,000 Lines** | `5/5` in **`3.18 ms`** | `abstained` in **`2.43 ms`** | **`99.97%`** (`192` vs `727,920` chars) | `0` LLM tokens |
+| **1,000,000 Rows** *(SQLite WAL + FTS5)* | **`0.84–48.3 ms`** (median `0.89 ms`) | `abstained` in **`~0.9 ms`** | — | **`92.7 MB` peak RSS while ingesting, `64.2 MB` serving**, `0` LLM tokens |
+
 The harness that produces these numbers lives in the repository at `benchmarks/locomo_fact_recall/` and is
 **not** in the installed package: checking the numbers means cloning the repo and running it there. The data
 files it needs are fetched by `fetch_locomo.py`.
-
-| **1,000,000 Rows** *(SQLite WAL + FTS5)* | **`0.84–48.3 ms`** (median `0.89 ms`) | `abstained` in **`~0.9 ms`** | — | **`92.7 MB` peak RSS while ingesting, `64.2 MB` serving**, `0` LLM tokens |
 
 Measured with `million_row_benchmark.py` (in the repository) on one CPU-only machine: 1 vCPU, 2 GB RAM, no GPU. 1,000,000 rows ingested in 205 s at about 4,850 rows/s. Your numbers will differ with your hardware; the script is there so you can run it on yours.
 
