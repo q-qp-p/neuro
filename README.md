@@ -85,17 +85,60 @@ pip install neuro-agent-memory
 neuro-verify
 ```
 
-Add it to any MCP client:
+Add it to any MCP client. The app that reads this config does not inherit your shell's `PATH` and does
+not see an activated virtualenv, so `"command": "neuro-mcp"` fails with `FileNotFoundError` even though
+the install worked. Use one of these three forms instead.
+
+The absolute path of the script, which is what the installer writes:
 
 ```json
 {
   "mcpServers": {
     "neuro": {
-      "command": "neuro-mcp"
+      "command": "/Users/you/.venv/bin/neuro-mcp"
     }
   }
 }
 ```
+
+Or the module, with the interpreter that has the package:
+
+```json
+{
+  "mcpServers": {
+    "neuro": {
+      "command": "python",
+      "args": ["-m", "brain_memory.mcp_server"]
+    }
+  }
+}
+```
+
+Or `uv`, which needs no path at all:
+
+```json
+{
+  "mcpServers": {
+    "neuro": {
+      "command": "uvx",
+      "args": ["--from", "neuro-agent-memory", "neuro-mcp"]
+    }
+  }
+}
+```
+
+`which neuro-mcp` inside the environment you installed into prints the path for the first form.
+
+Where the config file lives:
+
+| app | file |
+|---|---|
+| Claude Desktop (macOS) | `~/Library/Application Support/Claude/claude_desktop_config.json` |
+| Claude Desktop (Windows) | `%APPDATA%\Claude\claude_desktop_config.json` |
+| Claude Desktop (Linux) | `~/.config/Claude/claude_desktop_config.json` |
+| Cursor | `~/.cursor/mcp.json`, or `.cursor/mcp.json` inside a project |
+| Claude Code | `claude mcp add neuro -- /full/path/to/neuro-mcp` |
+| Gemini CLI | `~/.gemini/settings.json` |
 
 No account, no network calls. Storage is a local SQLite file.
 
@@ -179,8 +222,12 @@ Once connected, talk to your AI normally:
 
 ## Reproducible Benchmarks (100% CPU, 0 API Keys)
 
-Run the offline benchmarks yourself:
+Run the offline benchmarks yourself. These scripts are in the repository, not in the installed package,
+so clone first - `pip install` gives you `brain_memory/` and nothing else:
+
 ```bash
+git clone https://github.com/theogchallenger/neuro
+cd neuro
 python3 benchmarks/token_benchmark.py         # Token & context reduction (10 & 10k lines)
 python3 benchmarks/ablation_benchmark.py      # 30-case BM25 vs Neuro ablation (10k distractors)
 python3 benchmarks/prompt_cache_benchmark.py  # 10-turn KV-cache prefix reuse simulation
