@@ -190,7 +190,7 @@ flowchart LR
 Paste this prompt into **any** AI coding assistant:
 
 ```text
-Install Neuro locally using `pip install neuro-agent-memory`, run `neuro-verify` to confirm it passes, run `neuro-mcp --setup-rules`, and add the `neuro-mcp` MCP server to my MCP configuration.
+Install Neuro locally using `pip install neuro-agent-memory`, run `neuro-verify` to confirm it passes, run `neuro-mcp --setup-rules`, then run `neuro-mcp --print-config` and add the `neuro` server block it prints to my MCP configuration. Use the absolute path it prints, not the bare name `neuro-mcp`, because the client does not see my shell PATH.
 ```
 
 Once connected, talk to your AI normally:
