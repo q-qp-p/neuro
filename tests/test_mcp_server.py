@@ -96,6 +96,21 @@ class TestNeuroMCPServer(unittest.TestCase):
             self.assertFalse(rec_a["abstained"])
             self.assertIn("ClickHouse", rec_a["answer"])
 
+    def test_semantic_tag_alone_never_answers(self) -> None:
+        """A shared semantic tag is not evidence, and the tag path must not skip alignment.
+
+        The probe that found this: a store holding one vehicle fact answered a question about
+        a truck, at a fixed score, because "scooter" and "truck" map to the same semantic tag.
+        A tag may add a candidate; it may not answer on its own.
+        """
+        with tempfile.TemporaryDirectory() as tmpdir:
+            mcp = PersistentNeuroMCP(store_path=Path(tmpdir) / "semtag.db")
+            mcp.remember("My scooter is a Honda Activa.")
+            rec = mcp.recall("What truck does the company own?")
+            self.assertTrue(rec["abstained"], f"tag match answered with: {rec['answer']!r}")
+            self.assertEqual(rec["hits"], [])
+            self.assertEqual(rec["matched_count"], 0)
+
     def test_supersession_requires_same_subject_and_predicate(self) -> None:
         """2x2: an update hides the old value, a second attribute of the same subject never does.
 
