@@ -38,8 +38,13 @@ TEXTS = {"mem0": "mem0_texts.json"}
 
 table = []
 ceil_hits = {}
+# The Neuro rows are read from the committed run file for the build this table describes.
+# `_rows_neuro.json` is the pre-fix engine's rows, and reading it is how the table's Neuro row
+# sat a generation behind the package: the BM25 and Mem0 rows are engine-independent, so the
+# table still looked internally consistent.
+NEURO_RUN = BENCH / "locomo_fact_recall" / "runs" / "2026-12-29-neuro-v2.json"
 for system in SYSTEMS:
-    f = HERE / f"_rows_{system}.json"
+    f = NEURO_RUN if system == "neuro" else (HERE / f"_rows_{system}.json")
     rows = [r for e in json.load(open(f)) for r in e["rows"]]
     p = H.summarize(rows, system, "pooled")
     part = p["unanswerable_partition"]
