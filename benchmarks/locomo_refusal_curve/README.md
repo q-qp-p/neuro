@@ -128,6 +128,11 @@ conversation on one core.
 | `abs_floor.py <cfg> <mode>` | absolute floor for one configuration, writes `floor_<cfg>.json`. The run output is not in this tree; regenerate it with the script |
 | `figure1.svg`, `figure1.png` | Figure 1, from `results.csv` |
 | `figure1_v2.svg` | Figure 1 rebuilt on grader-v2 scores (scikit-learn `ENGLISH_STOP_WORDS`); its own caption marks it as the figure to quote |
+| `neuro.json` | Neuro's per-question scores and returned lines, from `collect.py neuro`. The copy here is the
+23e33fb collection; the 1631c6b re-collect is not committed because of size (574 KB), so regenerate it
+with `collect.py neuro` |
+| `rules_off.json` | The rules-off ablation arm, from `collect_arms.py rules_off`. Same: the 1631c6b
+re-collect is not committed because of size (1.1 MB), so regenerate it with `collect_arms.py` |
 
 ## Caveats
 
