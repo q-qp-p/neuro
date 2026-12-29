@@ -1307,8 +1307,20 @@ def print_config_block() -> Dict[str, Any]:
     venv path itself, but a pip user has no equivalent, so they hand-edit JSON and paste
     a placeholder. This prints the block instead of describing it.
     """
-    binary = shutil.which("neuro-mcp") or str(Path(sys.argv[0]).resolve())
-    entry = {"command": binary, "args": []}
+    found = shutil.which("neuro-mcp")
+    if found:
+        entry = {"command": found, "args": []}
+    else:
+        # Started as `python -m brain_memory.mcp_server`, so argv[0] is the module file.
+        # A client pointed at that file cannot execute it: it has no shebang and is not
+        # marked executable. Point at the interpreter that is running this instead.
+        candidate = Path(sys.argv[0]).resolve()
+        if candidate.is_file() and os.access(candidate, os.X_OK) and candidate.suffix != ".py":
+            entry = {"command": str(candidate), "args": []}
+        else:
+            entry = {"command": sys.executable, "args": ["-m", "brain_memory.mcp_server"]}
+    binary = entry["command"]
+    cmdline = " ".join([binary] + list(entry["args"]))
     home = Path.home()
     candidates = [
         ("Claude Desktop (macOS)", home / "Library" / "Application Support" / "Claude" / "claude_desktop_config.json"),
@@ -1328,7 +1340,7 @@ def print_config_block() -> Dict[str, Any]:
     if not detected:
         out["note"] = (
             "No MCP client config found. Paste the block above into your client's MCP config, "
-            "or run: claude mcp add neuro -- " + binary
+            "or run: claude mcp add neuro -- " + cmdline
         )
     return out
 
