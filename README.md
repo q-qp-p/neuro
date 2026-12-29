@@ -26,6 +26,17 @@ One Python package, one SQLite file, CPU only, no API key, no account, nothing s
   <img alt="CPU only" src="https://img.shields.io/badge/CPU-only-lightgrey">
 </p>
 
+Try it in one command, before you configure anything:
+
+```bash
+pip install neuro-agent-memory && neuro-mcp --demo
+```
+
+It stores three facts about a fictional project, asks about one of them, then asks something it was
+never told. The first answer comes back with the line it matched; the second returns nothing and shows
+the line it nearly matched. A few seconds, no MCP client, no network, and a throwaway store that is
+deleted when it exits.
+
 Neuro is a local memory layer for AI agents, exposed as an MCP server. It stores
 facts, updates contradictions, and recalls on your CPU with zero LLM tokens, no
 embeddings and no API key.
