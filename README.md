@@ -148,7 +148,7 @@ uvx --from neuro-agent-memory neuro-mcp
 ### The Four Tools
 | Tool | What it does |
 | :--- | :--- |
-| `neuro_remember` | Save facts, one per line. A contradicting single-valued fact supersedes the old one and reports what it replaced. |
+| `neuro_remember` | Save facts, one per line. A contradicting single-valued fact supersedes the old one and reports what it replaced, when the change names the same subject and attribute; a changed value it cannot attribute that way returns both lines instead of guessing which is current. |
 | `neuro_recall` | Ask a question. Returns the matching facts, or `abstained: true` with an empty answer when it has nothing. |
 | `neuro_stats` | Stored facts, active count, store path, storage engine. |
 | `neuro_reset` | Wipe the store. Requires `confirm: true` and refuses otherwise. |
