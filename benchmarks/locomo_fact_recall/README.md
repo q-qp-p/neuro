@@ -15,7 +15,7 @@ neither is false abstention (47.3% vs 32.5%).
 
 **Verdict first.** On corpus B the neural path finds about twice as many answers as the hand-written
 gate and refuses none of the unanswerable questions; the gate refuses more than half of them and
-answers a sixth of the answerable set. The gate's 32.1% false abstention is not a refusal problem,
+answers about a seventh of the answerable set. The gate's 32.1% false abstention is not a refusal problem,
 it is questions it could have answered and did not.
 
 Measured 29 Dec 2026 at main 209616d, all ten conversations, 1,986 questions, stop list v1. Run
@@ -49,7 +49,8 @@ stays reproducible as published.
 
 **Verdict.** The widening moves containment for every system that runs here, and it does not move
 refusal at all, because refusal is a count over questions and not a token test. It does not change the
-standing: the neural path stays about 11 points ahead of BM25 at @5 and the gate stays about 9 behind.
+standing: the neural path stays ahead of BM25 by 3.8 points at @5 and 2.7 at @1, and the gate stays
+behind BM25 by 9.2 points at @5 and 3.7 at @1.
 
 | system | containment@5 v1 | containment@5 v2 | containment@1 v1 | containment@1 v2 | refusal v1 | refusal v2 |
 |---|---|---|---|---|---|---|
