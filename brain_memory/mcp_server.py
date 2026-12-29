@@ -746,9 +746,23 @@ class PersistentNeuroMCP:
         "Bangalore office" is not, because the question is missing more than one word and the
         two memories answer different questions rather than the same one.
         """
+        def _stem(w: str) -> str:
+            for suffix in ("ing", "ed", "es", "s", "ly"):
+                if len(w) > len(suffix) + 3 and w.endswith(suffix):
+                    return w[: -len(suffix)]
+            return w
+
         hit_words = re.findall(r"[a-z0-9]{2,}", (hit_text or "").lower())
         hit_set = set(hit_words)
-        missing = [w for w in q_words if w not in hit_set and not any(w in h for h in hit_set)]
+        hit_stems = {_stem(h) for h in hit_set}
+        missing = [
+            w for w in q_words
+            if w not in hit_set
+            and not any(w in h for h in hit_set)
+            # "study" against "studied" is the same word, not a different value in the slot.
+            and _stem(w) not in hit_stems
+            and not (len(w) >= 4 and any(len(h) >= 4 and h[:4] == w[:4] for h in hit_set))
+        ]
         if len(missing) != 1:
             return None
         qualifier = missing[0]
