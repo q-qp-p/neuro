@@ -293,6 +293,36 @@ class SQLiteNeuroStore:
         self._ensure_open()
         return self._total_count, self._superseded_count
 
+    def list_episodes(self, limit: int = 20, offset: int = 0,
+                      include_superseded: bool = False) -> List[Dict[str, Any]]:
+        """Newest-first listing of stored memories, for neuro_list."""
+        con = self._ensure_open()
+        sql = "SELECT id, text, created_at, superseded FROM episodes"
+        if not include_superseded:
+            sql += " WHERE superseded = 0"
+        sql += " ORDER BY id DESC LIMIT ? OFFSET ?"
+        rows = con.execute(sql, (int(limit), int(offset))).fetchall()
+        return [
+            {"neuron_id": int(r[0]), "text": str(r[1]), "created_at": r[2], "superseded": int(r[3])}
+            for r in rows
+        ]
+
+    def delete_episodes(self, ids: List[int]) -> int:
+        """Hard-delete memories by id, FTS row included. Returns the count deleted."""
+        con = self._ensure_open()
+        deleted = 0
+        for i in ids:
+            cur = con.execute("DELETE FROM episodes WHERE id = ?", (int(i),))
+            con.execute("DELETE FROM episodes_fts WHERE rowid = ?", (int(i),))
+            deleted += max(0, cur.rowcount)
+        con.commit()
+        # keep the in-memory counters honest after a delete
+        self._total_count = int(con.execute("SELECT COUNT(*) FROM episodes").fetchone()[0])
+        self._superseded_count = int(
+            con.execute("SELECT COUNT(*) FROM episodes WHERE superseded = 1").fetchone()[0]
+        )
+        return deleted
+
     def has_active_negations(self) -> bool:
         self._ensure_open()
         return self._neg_count > 0
