@@ -167,21 +167,18 @@ Automatically call `neuro_remember` whenever I share durable preferences, projec
 ```
 
 ### Verify Everything Works
-```bash
-neuro-verify
-```
-
----
+`neuro-verify` prints three checks and their timings, and exits non-zero if any of them fails. It is the same
+command the install step runs.
 
 ---
 
 ## How It Works
 
-```mermaid
-flowchart LR
-    Agent["Claude / Cursor / Antigravity / Any MCP App"] -->|Save or Ask| MCP["Neuro MCP Server (Your CPU · 0 LLM Tokens)"]
-    MCP -->|Unknown question| Skip["Stops locally ('I don't know' · 0 API tokens)"]
-    MCP -->|Known fact| LLM["Sends only 1–5 matching lines to your AI"]
+```text
+Your AI client  --save or ask-->  Neuro, on your CPU, 0 LLM tokens
+                                   |
+                 unknown question -+-->  returns nothing, locally, 0 API tokens
+                 known fact       -+-->  sends only the 1-5 matching lines back to your AI
 ```
 
 ---
@@ -233,7 +230,7 @@ Measured with `million_row_benchmark.py` (in the repository) on one CPU-only mac
 
 This is a smoke test, not a benchmark. Thirty hand-built cases on toy facts, where the question usually reuses the wording of the stored line, against 10,000 distractor lines. It exists to catch regressions in the scoring path within seconds, and it is not evidence about real use. The LoCoMo evaluation above is the real one, and on it Neuro is last of the systems measured.
 
-| Metric | **Plain SQLite BM25 (top-5)** | **Neuro (`v0.3.0`)** |
+| Metric | **Plain SQLite BM25 (top-5)** | **Neuro, measured at `v0.3.0`** |
 | :--- | :--- | :--- |
 | **Overall Accuracy (30 cases)** | `13/30` (`43.3%`) | **`27/30` (`90.0%`)** |
 | **Contradictions & Temporal (`Before`/`Now`)** | `0/10` | **`10/10` (`100%`)** |
@@ -275,5 +272,5 @@ neuro/
 ---
 
 ## Honest Current Limits
-- **Unseen OOV / distant paraphrases:** In our 30-case brutal ablation, `3/22` (`13.6%`) valid paraphrases abstained when key terms were absent from the `1.5 MB` 22k-word Neocortex table (e.g. `snapshot`, `shipping` vs `launch`).
+- **Unseen OOV / distant paraphrases:** a paraphrase that shares none of the question's words can still be missed. On LoCoMo corpus B the measured cost is the headline number above: the right answer's words appear in the five returned lines 12.7% of the time. The 30-case ablation below is a regression test, not evidence about this, and the `3/22` paraphrase figure in it is a smoke-test number at `v0.3.0`, kept only so a regression shows up.
 - **Privacy-safe continual self-learning:** Deferred to a future release (tracked in [Issue #12](https://github.com/theogchallenger/neuro/issues/12)).
