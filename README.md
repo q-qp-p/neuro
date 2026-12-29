@@ -53,7 +53,7 @@ history, and the run files behind the numbers that moved on 29 Dec, are in
 `benchmarks/locomo_fact_recall/README.md`.
 
 It is the worst retriever of the three, and it stays quiet on a third of the
-questions it could have answered. Mem0 finds the answer three times as often. If
+questions it could have answered. Mem0 finds the answer 2.7 times as often (37.4% against 13.8%). If
 you need recall, use something else. Recall is the next thing being worked on.
 
 ## Where it wins
