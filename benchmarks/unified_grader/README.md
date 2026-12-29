@@ -35,8 +35,8 @@ an independent system.
 
 **There are two answer-bearing pools, not four.** The rules gate forms its own pool; the neural path, BM25,
 dense and Mem0 form a second one. So the headroom recommendation below stands: the ceiling is not one
-number described four times. The caveat is that the split is by a hair, since the gate's pool Jaccard with
-the neural path is 0.497 against a threshold of 0.5 fixed before the run.
+number described four times. The gate's pool Jaccard with the neural path is 0.443 against a threshold of 0.5
+fixed before the run.
 
 **One column in the first version of this table was mislabelled, and it was the friendlier number.** The
 column headed `plausible_wrong` printed the strict adversarial-leak count, not the four-way partition's
