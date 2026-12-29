@@ -4,6 +4,24 @@ Every entry here is backed by a file in this repository. Numbers come from
 `benchmarks/unified_grader/unified_table.csv` and the run files under
 `benchmarks/locomo_fact_recall/`.
 
+## 0.3.7
+
+### Fixed: the package description carried two ratios from the previous build
+
+Text only. Nothing in the code changed.
+
+The description PyPI shows is built from `README.md`. At the 0.3.6 tag it still
+said Mem0 is "3.8 times less likely" to be confidently wrong and finds the
+answer "2.9 times as often", while the same page in the repository already said
+4.0 and 3.0. Both repository figures are the correct arithmetic on the current
+cells: 68.2 / 17.0 = 4.0, and 37.4 / 12.5 = 3.0. The 3.8 and 2.9 came from the
+previous build's 17.9 and 12.7.
+
+This release rebuilds the description from the corrected page, so the repository
+and the package index state the same numbers. Two loose phrases in the same
+family now state their number instead of "a third": `README.md` and
+`docs/index.html` say 34.9% of the questions it could have answered.
+
 ## 0.3.6
 
 ### Fixed: a question no longer changes its answer by capitalisation, and "port" no longer matches a question about a portfolio
