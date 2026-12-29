@@ -1,5 +1,8 @@
 name: tests
 
+# Matrix note: the 3.9 leg is pinned to ubuntu-22.04 because ubuntu-latest (26.04) has no 3.9
+# toolchain for setup-python. The other three legs follow latest.
+
 on:
   push:
   pull_request:
