@@ -25,14 +25,25 @@ jobs:
       # The registry entry names a PyPI version. Publishing an entry that points at a
       # version PyPI does not have yet leaves a dead install command in the registry,
       # so this fails here instead of there.
-      - name: Check the package version is on PyPI
+      - name: Wait for the package version to reach PyPI
         run: |
           set -euo pipefail
           VERSION="$(jq -r '.version' server.json)"
           echo "server.json version: $VERSION"
-          curl --fail --silent --show-error --output /dev/null \
-            "https://pypi.org/pypi/neuro-agent-memory/${VERSION}/json" \
-            || { echo "::error::neuro-agent-memory ${VERSION} is not on PyPI; publish it first"; exit 1; }
+          # The PyPI publish runs from the same tag push, so this job can arrive first.
+          # Wait for the index to catch up instead of racing it; a version that never
+          # appears is still a loud failure.
+          deadline=$((SECONDS + 300))
+          until curl --fail --silent --show-error --output /dev/null \
+              "https://pypi.org/pypi/neuro-agent-memory/${VERSION}/json"; do
+            if [ "$SECONDS" -ge "$deadline" ]; then
+              echo "::error::neuro-agent-memory ${VERSION} did not appear on PyPI within 300s; the registry entry would point at a package nobody can install"
+              exit 1
+            fi
+            echo "not on PyPI yet, retrying in 10s"
+            sleep 10
+          done
+          echo "neuro-agent-memory ${VERSION} is on PyPI"
 
       # On a tag push the tag decides the version, so the committed server.json cannot
       # fall behind the release. On a manual run the file is used as committed.
