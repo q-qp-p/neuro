@@ -67,7 +67,7 @@ saying which basis each row used.
 
 **Read the two ceiling columns as two different quantities, because they are.**
 
-- **ceiling, within system** = the gold answer is fully present in at least one of the lines that system
+- **single-line oracle** = the gold answer is fully present in at least one of the lines that system
   chose to return, capped at five. It answers "how much could a better ranker win on this system as it
   stands". It is a within-system number: a system that abstains or returns 1.4 lines is scored on a smaller
   pool than one that returns five, so **it does not compare across rows** and must never be read as if it
