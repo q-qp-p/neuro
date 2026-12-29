@@ -57,12 +57,12 @@ Positives are LoCoMo's own answerable questions (all non-category-5), unchanged:
 | file | rows | what it is |
 |---|---|---|
 | `negatives.csv` | 388 | the negatives only, the primary evidence: `conversation, family, question, why` |
-| `adn388.csv` | 1,928 | **the handoff file**: negatives plus LoCoMo's answerable questions, ready to score |
+| `adn388.csv` | 1,928 | **the handoff file**: negatives plus LoCoMo's answerable questions, ready to score. **Generated, not committed** - `python make_handoff.py` writes it from `negatives.csv` plus the public `locomo10.json`; 1,928 rows (1,540 label=1, 388 label=0) |
 | `negatives_v2.csv` | 388 | the same negatives with `why` recomputed under the v2 stop list, plus an `absent_key_words` column |
 | `adn388_v2.csv` | 1,928 | the handoff file with the same v2 `why` column |
 | `signal_rows.json` | 1,928 | per-question signal values from `signals.py` |
 
-`adn388.csv` columns:
+`adn388.csv` columns (run `python make_handoff.py` first; the file is generated rather than shipped, so a stale copy cannot drift from the negatives it was built from):
 
 | column | meaning |
 |---|---|
