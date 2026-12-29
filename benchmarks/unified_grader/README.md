@@ -249,7 +249,8 @@ python pool_union.py          # writes pool_union.json: unions at k=5 and k=20 o
 `run_all.py` needs the repo importable (`PYTHONPATH` at the repo root), `sentence-transformers` for the
 dense row and `mem0ai` for the Mem0 row. A system that cannot be imported is a missing row, not a bent
 setup. `aggregate.py` and `overlap.py` read the saved texts in `../locomo_refusal_curve/`; Mem0's texts are
-`mem0_texts.json`, written by `collect_mem0_texts.py`.
+`mem0_texts.json`. The collection script is not in this tree: that file is the record of the Mem0 run, and
+reproducing it needs `mem0ai` plus the same embedder.
 
 ---
 
