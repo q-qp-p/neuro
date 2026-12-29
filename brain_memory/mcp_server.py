@@ -602,6 +602,7 @@ class PersistentNeuroMCP:
         with self._file_lock():
             self._sync_from_disk_unlocked()
             added, replaced = self._observe(text, session_id=session_id)
+            self.store.note_usage("remember")
             total, sup = self.store.counts()
             out: Dict[str, Any] = {
                 "added_neurons": added,
@@ -815,6 +816,7 @@ class PersistentNeuroMCP:
                     "llm_tokens_used": 0,
                 }
 
+            self.store.note_usage("recall")
             kept: List[Dict[str, Any]] = []
             nearest_miss: Optional[Dict[str, Any]] = None
             hist_query = _strip_past_markers(search_q) if (explicit_past or aux_past) else search_q
@@ -1073,6 +1075,10 @@ class PersistentNeuroMCP:
             "store_path": str(self.store_path),
             "storage_engine": "sqlite_wal_fts5",
             "llm_tokens_used": 0,
+            # Local-only: days this store was used, and whether it has had a second session.
+            # Nothing here is sent anywhere; it exists so a user can see whether Neuro is
+            # actually being used rather than installed once.
+            "usage": self.store.usage_summary(),
         }
         if self.last_corrupt_backup:
             out["corrupt_backup"] = self.last_corrupt_backup
