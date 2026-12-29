@@ -664,6 +664,45 @@ class SQLiteNeuroStore:
         ).fetchall()
         return [(int(r[0]), int(r[1]), str(r[2])) for r in rows]
 
+    def _query_map(self, query: str) -> Dict[int, float]:
+        """The query's sparse vector after synaptic depression, normalised. Empty when it encodes to nothing."""
+        q_nz = self.receptor.encode_sparse(query)
+        if not q_nz:
+            return {}
+        seen = max(self._syn_seen, 1)
+        q_dep: List[Tuple[int, float]] = []
+        for i, val in q_nz:
+            rate = self._syn_rate.get(i, 0.0) / seen
+            gain = 1.0 / (1.0 + self.syn_depression * 50.0 * rate)
+            q_dep.append((i, val * gain))
+        qn = math.sqrt(sum(v * v for _, v in q_dep)) or 1.0
+        return {i: v / qn for i, v in q_dep}
+
+    def _score_text(self, q_map: Dict[int, float], text: str) -> float:
+        """Score one text against a prepared query map. The single scoring path in this store."""
+        ep_nz = self.receptor.encode_sparse(str(text))
+        if not ep_nz:
+            return 0.0
+        en = math.sqrt(sum(v * v for _, v in ep_nz)) or 1.0
+        dot = sum(q_map.get(i, 0.0) * (v / en) for i, v in ep_nz)
+        if dot <= 0.0:
+            return 0.0
+        d = ConductanceDendrite()
+        res = d.step(ampa_in=0.12 * dot, nmda_in=0.08 * dot, dt_ms=4.0)
+        return float(res["v_mv"] - d.v_rest)
+
+    def score_texts(self, query: str, texts: List[str]) -> List[float]:
+        """Score candidate texts the way recall_candidates scores its own rows.
+
+        A candidate found by any other route - a semantic tag, a chain walk - has to carry a
+        score that means the same thing as the scores the gate compares it against. This is that
+        score: the same query map and the same cosine-to-conductance step, no shortcut.
+        """
+        q_map = self._query_map(query)
+        if not q_map:
+            return [0.0 for _ in texts]
+        return [self._score_text(q_map, str(t)) for t in texts]
+
     def recall_candidates(
         self,
         query: str,
@@ -681,31 +720,15 @@ class SQLiteNeuroStore:
         if not rows:
             return []
 
-        q_nz = self.receptor.encode_sparse(query)
-        if not q_nz:
+        q_map = self._query_map(query)
+        if not q_map:
             return []
-
-        seen = max(self._syn_seen, 1)
-        q_dep: List[Tuple[int, float]] = []
-        for i, val in q_nz:
-            rate = self._syn_rate.get(i, 0.0) / seen
-            gain = 1.0 / (1.0 + self.syn_depression * 50.0 * rate)
-            q_dep.append((i, val * gain))
-        qn = math.sqrt(sum(v * v for _, v in q_dep)) or 1.0
-        q_map = {i: v / qn for i, v in q_dep}
 
         scored: List[Tuple[float, Dict[str, Any]]] = []
         for ep_id, turn_idx, text, neg, seq_json, ents_json, core_json in rows:
-            ep_nz = self.receptor.encode_sparse(str(text))
-            if not ep_nz:
+            mv = self._score_text(q_map, str(text))
+            if mv <= 0.0:
                 continue
-            en = math.sqrt(sum(v * v for _, v in ep_nz)) or 1.0
-            dot = sum(q_map.get(i, 0.0) * (v / en) for i, v in ep_nz)
-            if dot <= 0.0:
-                continue
-            d = ConductanceDendrite()
-            res = d.step(ampa_in=0.12 * dot, nmda_in=0.08 * dot, dt_ms=4.0)
-            mv = float(res["v_mv"] - d.v_rest)
             scored.append((
                 mv,
                 {
