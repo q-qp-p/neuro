@@ -17,7 +17,7 @@ One Python package, one SQLite file, CPU only, no API key, no account, nothing s
 
 <h1 align="center">Neuro</h1>
 
-<p align="center"><strong>Memory for AI agents that refuses to guess.</strong></p>
+<p align="center"><strong>Memory for AI agents that returns nothing when its retrieval is weak.</strong></p>
 
 <p align="center">
   <a href="https://pypi.org/project/neuro-agent-memory/"><img alt="PyPI" src="https://img.shields.io/pypi/v/neuro-agent-memory"></a>
