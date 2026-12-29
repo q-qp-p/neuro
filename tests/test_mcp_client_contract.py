@@ -75,10 +75,13 @@ class ClientContractTest(unittest.TestCase):
 
     # --- tool listing ----------------------------------------------------
 
-    def test_four_tools_are_exposed(self) -> None:
+    def test_tools_are_exposed(self) -> None:
         resps = self.run_rpc([{"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}}])
         names = [t["name"] for t in resps[0]["result"]["tools"]]
-        self.assertEqual(names, ["neuro_remember", "neuro_recall", "neuro_stats", "neuro_reset"])
+        self.assertEqual(
+            names,
+            ["neuro_remember", "neuro_recall", "neuro_stats", "neuro_list", "neuro_forget", "neuro_reset"],
+        )
 
     # --- error shapes ----------------------------------------------------
 
