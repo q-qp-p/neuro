@@ -6,7 +6,7 @@ Neuro is a memory layer for AI agents that runs on your own machine. Your agent 
 
 The "or nothing" is the part the project cares about. Memory systems usually answer every query, and to the agent reading the result a confidently wrong fact looks identical to a true one. Neuro decides whether to answer before it answers: if the retrieved lines do not clear a score floor and share enough of the question's words, it returns an empty list, and the calling agent knows it has nothing rather than something plausible.
 
-On LoCoMo, 1,986 questions over 2,541 memory facts, that decision costs recall. Neuro carries the right answer's words in its five returned lines 12.3% of the time, and refuses 58.5% of the questions that have no answer in memory. Plain keyword search on the same corpus reaches 22.8% recall and refuses nothing, so on recall Neuro is last of the three systems measured. The abstention step is hand-written rules, not the neuron simulation the package also contains; the repository's benchmark is published so all of that can be checked and argued with rather than taken on trust.
+On LoCoMo, 1,986 questions over 2,541 memory facts, that decision costs recall. Neuro carries the right answer's words in its five returned lines 13.6% of the time, and refuses 56.3% of the questions that have no answer in memory (`main 209616d`, `benchmarks/locomo_fact_recall/runs/2026-12-29-neuro-v1.json`). Plain keyword search on the same corpus reaches 22.8% recall and refuses nothing, and open-source Mem0 reaches 37.4%, so on recall Neuro is last of the three systems measured. The abstention step is hand-written rules, not the neuron simulation the package also contains; the repository's benchmark is published so all of that can be checked and argued with rather than taken on trust.
 
 One Python package, one SQLite file, CPU only, no API key, no account, nothing sent anywhere by default.
 
@@ -46,7 +46,7 @@ running.
 
 | 1,540 answerable questions | Answer found@5 | Abstains anyway |
 | :--- | ---: | ---: |
-| **Neuro `c0edce3` (current)** | **13.6%** | **32.1%** |
+| **Neuro `209616d` (current)** | **13.6%** | **32.1%** |
 | Neuro `23e33fb` (before both fixes) | 12.3% | 32.5% |
 | BM25 keyword search | 22.8% | 0% |
 | Mem0 (open source, local) | 36.0% | 0% |
@@ -61,7 +61,7 @@ On 446 questions whose answer was never in memory:
 
 | 446 unanswerable questions | Abstains | Plausibly wrong | Irrelevant |
 | :--- | ---: | ---: | ---: |
-| **Neuro `c0edce3` (current)** | **56.5%** | **13.0%** | **30.5%** |
+| **Neuro `209616d` (current)** | **56.3%** | **13.2%** | **30.5%** |
 | Neuro `23e33fb` (before both fixes) | 58.5% | 12.1% | 29.4% |
 | BM25 keyword search | 0% | 90.4% | 9.6% |
 | Mem0 (open source, local) | 0% | 59.6% | 40.4% |
