@@ -1,0 +1,21 @@
+{
+ "denominator": 1528,
+ "k5": {
+  "neuro": 190,
+  "neuro_neural": 364,
+  "bm25": 370,
+  "dense": 416,
+  "mem0": 416
+ },
+ "k20": {
+  "neuro": null,
+  "neuro_neural": 448,
+  "bm25": 454,
+  "dense": 503,
+  "mem0": null
+ },
+ "union_k5": 493,
+ "union_k20": 545,
+ "union_k5_pct": 32.3,
+ "union_k20_pct": 35.7
+}

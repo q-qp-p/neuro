@@ -1,0 +1,58 @@
+questions joined across all five systems: 1974
+
+recomputed from these texts (v2 grader) vs unified_table.csv:
+  neuro        @1  11.0% (table 169/1540 (11.0%))  @5  12.8% (table 196/1540 (12.7%))  ceiling over first 5  12.4% (table within-system 191/1540 (12.4%), common basis 366/1540 (23.8%))
+  neuro_neural @1  15.6% (table 240/1540 (15.6%))  @5  24.7% (table 380/1540 (24.7%))  ceiling over first 5  23.8% (table within-system 366/1540 (23.8%), common basis 366/1540 (23.8%))
+  bm25         @1  16.2% (table 240/1540 (15.6%))  @5  24.6% (table 366/1540 (23.8%))  ceiling over first 5  24.2% (table within-system 361/1540 (23.4%), common basis 361/1540 (23.4%))
+  dense        @1  17.2% (table 264/1540 (17.1%))  @5  29.5% (table 455/1540 (29.5%))  ceiling over first 5  27.2% (table within-system 419/1540 (27.2%), common basis 419/1540 (27.2%))
+  mem0         @1  17.2% (table 264/1540 (17.1%))  @5  37.4% (table 576/1540 (37.4%))  ceiling over first 5  27.2% (table within-system 506/1540 (32.9%), common basis 419/1540 (27.2%))
+
+answer-bearing set sizes (gold present in some returned line):
+  neuro         190/1974 (9.6%)
+  neuro_neural  364/1974 (18.4%)
+  bm25          370/1974 (18.7%)
+  dense         416/1974 (21.1%)
+  mem0          416/1974 (21.1%)
+  union         493 | in every system: 151
+
+supplementary: over the 493 questions where at least one system's returned lines contain gold,
+  mean distinct answer-bearing line-sets per question: 2.71
+  distribution: {1: 94, 2: 103, 3: 148, 4: 148}
+
+questions with an identical first-5 line set:
+  neuro        neuro_neural   15/1974 (0.8%)
+  neuro        bm25            3/1974 (0.2%)
+  neuro        dense           0/1974 (0.0%)
+  neuro        mem0            0/1974 (0.0%)
+  neuro_neural bm25            4/1974 (0.2%)
+  neuro_neural dense           4/1974 (0.2%)
+  neuro_neural mem0            4/1974 (0.2%)
+  bm25         dense           3/1974 (0.2%)
+  bm25         mem0            3/1974 (0.2%)
+  dense        mem0         1974/1974 (100.0%)
+
+mem0 line-count and truncation check:
+  mean lines returned by mem0: 19.99 (min 11, max 20)
+  mem0 over all returned lines : @1 17.2%  @5 37.4%  ceiling 32.9%
+  mem0 truncated to first 5    : @1 17.2%  @5 29.5%  ceiling 27.2%
+
+line-set Jaccard (first 5 lines):
+                    neuro neuro_neural         bm25        dense         mem0
+       neuro        1.000        0.164        0.086        0.086        0.086
+neuro_neural        0.164        1.000        0.221        0.137        0.137
+        bm25        0.086        0.221        1.000        0.155        0.155
+       dense        0.086        0.137        0.155        1.000        1.000
+        mem0        0.086        0.137        0.155        1.000        1.000
+
+answer-bearing pool Jaccard:
+                    neuro neuro_neural         bm25        dense         mem0
+       neuro        1.000        0.497        0.414        0.403        0.403
+neuro_neural        0.497        1.000        0.715        0.642        0.642
+        bm25        0.414        0.715        1.000        0.662        0.662
+       dense        0.403        0.642        0.662        1.000        1.000
+        mem0        0.403        0.642        0.662        1.000        1.000
+
+distinct pools at Jaccard >= 0.5: 2 -> [['neuro'], ['neuro_neural', 'bm25', 'dense', 'mem0']]
+exclusive answer-bearing questions: {'neuro': 1, 'neuro_neural': 17, 'bm25': 17, 'dense': 0, 'mem0': 0}
+
+wrote overlap_matrix.csv
