@@ -28,13 +28,33 @@ value in place.
 
 ### Fixed: the comparison table matches the committed CSV
 
-The README's prose and its table disagreed on the same two numbers, a "five
-times less likely than Mem0" claim was wrong (the table's own cells give 3.7
-times), Mem0's recall cell was labelled as five returned lines when the CSV
-records it over up to 20 (at five lines it is 29.5%), and one sentence about the
-dataset had no artifact behind it and is gone. `docs/index.html` carried a whole
-generation of stale cells and now reads the same values as the CSV. The basis of
-each cell is stated next to the table.
+The Neuro row in `benchmarks/unified_grader/unified_table.csv` was a generation
+old: it described the pre-fix engine, not the build in this release. The BM25 and
+Mem0 rows are engine-independent, so the table looked internally consistent and
+nobody caught it. The row is now regenerated from the shipped build's own run
+file, and the aggregation reads that run file rather than the stale rows file, so
+the table cannot drift from the package again. The README's prose and its table
+disagreed on the same two numbers, a "five times less likely than Mem0" claim was
+wrong, Mem0's recall cell was labelled as five returned lines when the CSV records
+it over up to 20 (at five lines it is 29.5%), one sentence about the dataset had
+no artifact behind it and is gone, and the harness docstring no longer hard-codes
+a set of numbers that matched no table. `docs/index.html` carried a whole
+generation of stale cells and now reads the same values as the CSV.
+
+### The numbers this release ships
+
+LoCoMo corpus B, stop list v2, 1,986 questions, from
+`benchmarks/locomo_fact_recall/runs/2026-12-29-neuro-v2.json`:
+
+- 213 of 1,540 answerable questions contain the gold answer in the five returned
+  lines: 13.8%. BM25 is 23.8% at five lines, Mem0 37.4% over up to 20 (29.5% at
+  five).
+- It abstains on 251 of the 446 unanswerable questions (56.3%), is plausibly
+  wrong on 89 (20.0%) and irrelevant on 106 (23.8%).
+- It abstains on 494 of the 1,540 it could have answered (32.1%).
+- Against Mem0's 68.2% plausible-wrong rate, Neuro is 3.4 times less likely to
+  give a confident wrong answer. Of the answers it does give on unanswerable
+  questions, 106 of 195 (54%) are obviously irrelevant to the question.
 
 ### Changed: a re-tagged release no longer fails
 
