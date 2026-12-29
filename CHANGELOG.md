@@ -4,6 +4,29 @@ Every entry here is backed by a file in this repository. Numbers come from
 `benchmarks/unified_grader/unified_table.csv` and the run files under
 `benchmarks/locomo_fact_recall/`.
 
+## 0.3.6
+
+### Fixed: a question no longer changes its answer by capitalisation, and "port" no longer matches a question about a portfolio
+
+Two matching defects, each with a test written before the fix.
+
+- The entity gate read names from capitalised query tokens only, so "what does
+  nexus use?" got no gate while "What does Nexus use?" did: the same question,
+  two different answers, and nothing in the output to say which one you got. A
+  query word that a stored line capitalises now counts as a name whichever way it
+  was typed (`tests/test_case_invariant_gate.py`).
+- Word matching compared query words to stored words as substrings, so "port"
+  matched "portfolio" and "cat" matched "category". The stored line answers a
+  different question and the reply looks like any other hit. Words now match on
+  token boundaries, with inflectional suffixes still allowed
+  (`tests/test_token_boundary_matching.py`).
+
+Measured on this build (`c2b3659`), corpus B, one stop list, cells from
+`benchmarks/unified_grader/unified_table.csv`: containment@5 12.7% -> 12.5%,
+abstention on unanswerable 60.3% -> 61.4%, plausible-wrong 17.9% -> 17.0%,
+irrelevant-wrong 21.7% -> 21.5%, false abstention 34.0% -> 34.9%. The three-answer
+move on recall is inside noise; the claim is the two defects, not a quality jump.
+
 ## 0.3.2 (unreleased)
 
 ### Fixed: remembering a new fact could silently hide an old one
