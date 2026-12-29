@@ -512,8 +512,9 @@ class SQLiteNeuroStore:
             return []
 
         present.sort()  # rarest first
-        ubiq_cutoff = max(5_000, int(total_docs * 0.02))
-        rare_toks = [t for df, t in present if df <= ubiq_cutoff]
+        # Every present token is a candidate. A ubiquitous-token cutoff stood here
+        # (df <= max(5000, 2% of docs)); it was measured inert on both corpora and deleted.
+        rare_toks = [t for df, t in present]
 
         cols = (
             "e.id, e.turn_idx, e.text, e.neg, e.seq_json, e.ents_json, e.core_tokens_json"
