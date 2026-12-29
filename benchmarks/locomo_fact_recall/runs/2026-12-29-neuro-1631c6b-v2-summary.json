@@ -4,7 +4,7 @@
  "corpus": "LoCoMo corpus B (obs/)",
  "stop_list": "v2",
  "command": "python3 benchmarks/locomo_fact_recall/harness.py --system neuro --all --facts-dir obs --stop-list v2",
- "note": "Per-sample summaries and the pooled counts that every published cell for this build is computed from. The per-question rows (616,685 bytes) are not in the tree; they are reproduced by the command above and were reproduced independently by TRUTH at the same commit.",
+ "note": "Per-sample summaries and the pooled counts that every published cell for this build is computed from. aggregate.py reads the pooled block directly, so the table is a function of this file. The per-question rows (616,685 bytes) are not in the tree; the command above reproduces them.",
  "pooled": {
   "questions": 1986,
   "answerable": 1540,
@@ -16,7 +16,16 @@
   "abstention_on_unanswerable": "269/446 (60.3%)",
   "plausible_wrong_answer_on_unanswerable": "80/446 (17.9%)",
   "irrelevant_wrong_on_unanswerable": "97/446 (21.7%)",
-  "adversarial_leak_on_unanswerable": "30/446 (6.7%)"
+  "adversarial_leak_on_unanswerable": "30/446 (6.7%)",
+  "unanswerable_partition": {
+   "abstained": "269/446 (60.3%)",
+   "plausible_wrong": "80/446 (17.9%)",
+   "irrelevant_wrong": "97/446 (21.7%)"
+  },
+  "tokens_per_query_mean": 26.3,
+  "lines_returned_mean": 1.16,
+  "chars_returned_mean": 103.9,
+  "latency_ms_p50": 22.53
  },
  "samples": [
   {
@@ -269,5 +278,11 @@
    "facts": 255,
    "ingest_seconds": 1.69
   }
- ]
+ ],
+ "reproduction": {
+  "when": "2026-12-29T18:47Z",
+  "command": "python3 benchmarks/locomo_fact_recall/harness.py --system neuro --all --facts-dir obs --stop-list v2",
+  "matched": "every count, and the line, char and token means, reproduce exactly: 169 at one line, 195 at five, 191 oracle, 269/446 abstained, 80 plausible, 97 irrelevant, 30 leak, 523 false abstention, 1.16 lines, 103.9 chars, 26.3 tokens",
+  "not_matched": "latency_ms_p50 18.99 on the re-running machine against 22.53 here; wall clock is hardware, so the published cell is kept"
+ }
 }
