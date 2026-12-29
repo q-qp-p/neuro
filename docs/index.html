@@ -9,7 +9,7 @@
 <link rel="icon" href="assets/favicon-16.png" sizes="16x16">
 <link rel="apple-touch-icon" href="assets/icon-black.png">
 <meta property="og:title" content="Neuro — memory for AI agents that refuses to guess">
-<meta property="og:description" content="Local, CPU-only MCP memory server. It finds fewer answers than keyword search or Mem0, and it is 3.4 times less likely than Mem0 to give you a confident wrong one.">
+<meta property="og:description" content="Local, CPU-only MCP memory server. It finds fewer answers than keyword search or Mem0, and it is 3.8 times less likely than Mem0 to give you a confident wrong one.">
 <meta property="og:image" content="https://theogchallenger.github.io/neuro/assets/social-card.png">
 <meta property="og:url" content="https://theogchallenger.github.io/neuro/">
 <meta name="twitter:card" content="summary_large_image">
@@ -67,13 +67,13 @@
       <caption>1,540 answerable questions</caption>
       <thead><tr><th></th><th>Answer found@5</th><th>Abstains anyway</th></tr></thead>
       <tbody>
-        <tr class="us"><th>Neuro</th><td>13.8%</td><td>32.1%</td></tr>
+        <tr class="us"><th>Neuro</th><td>12.7%</td><td>34.0%</td></tr>
         <tr><th>BM25 keyword search</th><td>23.8%</td><td>0%</td></tr>
         <tr><th>Mem0</th><td>37.4%</td><td>0%</td></tr>
       </tbody>
     </table>
     <p class="note">Every cell above is read from <code>benchmarks/unified_grader/unified_table.csv</code>. Every cell is at five returned lines except Mem0's recall cell, which is measured over up to 20, its own default; the same run truncated to five lines is 29.5% (<code>mem0_truncated_to_5</code>).</p>
-    <p>It is the worst retriever of the three, and it stays quiet on a third of the questions it could have answered. Mem0 finds the answer 2.7 times as often. If you need recall, use something else. Recall is the next thing being worked on.</p>
+    <p>It is the worst retriever of the three, and it stays quiet on a third of the questions it could have answered. Mem0 finds the answer 2.9 times as often. If you need recall, use something else. Recall is the next thing being worked on.</p>
   </section>
 
   <section>
@@ -83,13 +83,13 @@
       <caption>446 unanswerable questions</caption>
       <thead><tr><th></th><th>Abstains</th><th>Plausibly wrong</th><th>Irrelevant</th></tr></thead>
       <tbody>
-        <tr class="us"><th>Neuro</th><td>56.3%</td><td>20.0%</td><td>23.8%</td></tr>
+        <tr class="us"><th>Neuro</th><td>60.3%</td><td>17.9%</td><td>21.7%</td></tr>
         <tr><th>BM25</th><td>0%</td><td>88.6%</td><td>11.4%</td></tr>
         <tr><th>Mem0</th><td>0%</td><td>68.2%</td><td>31.8%</td></tr>
       </tbody>
     </table>
-    <p>When Neuro is wrong, it is usually wrong in a way the agent can see: it declines 56.3% of the 446, answers 20.0% plausibly but wrongly, and answers 23.8% in a way that is obviously irrelevant to the question - 106 of the 195 it does answer. Both baselines answer all 446: keyword search is plausible but wrong on 88.6%, Mem0 on 68.2%.</p>
-    <p>Neuro finds fewer answers than either alternative, and it is 3.4 times less likely than Mem0 to give you a confident wrong one. That is the trade: a missing fact costs less than a wrong one.</p>
+    <p>When Neuro is wrong, it is usually wrong in a way the agent can see: it declines 60.3% of the 446, answers 17.9% plausibly but wrongly, and answers 21.7% in a way that is obviously irrelevant to the question - 97 of the 177 it does answer. Both baselines answer all 446: keyword search is plausible but wrong on 88.6%, Mem0 on 68.2%.</p>
+    <p>Neuro finds fewer answers than either alternative, and it is 3.8 times less likely than Mem0 to give you a confident wrong one. That is the trade: a missing fact costs less than a wrong one.</p>
     <p class="note">How this was measured: <code>benchmarks/locomo_fact_recall/</code> in the repo. 2,541 verbose observation facts, the same 1,986 questions used for every system (1,540 answerable, 446 not), deterministic grading, no LLM judge, CPU only. All three ran locally on CPU. Mem0 ran open source and local. Zep and Letta were never run because their hosted versions need paid credentials. On terse hand-written memories Neuro's refusal rate rises to 70% but recall does not change, and that is not the headline because terse notes are not what a real memory looks like.</p>
   </section>
 
@@ -123,8 +123,8 @@
   <section>
     <h2>What it cannot do yet</h2>
     <ul>
-      <li>Recall below both alternatives: 13.8% answer found@5 against 23.8% for keyword search and 37.4% for Mem0 (Mem0 measured over up to 20 returned lines; 29.5% at five).</li>
-      <li>It abstains on 32.1% of the questions it could have answered.</li>
+      <li>Recall below both alternatives: 12.7% answer found@5 against 23.8% for keyword search and 37.4% for Mem0 (Mem0 measured over up to 20 returned lines; 29.5% at five).</li>
+      <li>It abstains on 34.0% of the questions it could have answered.</li>
       <li>No paraphrase matching: the stored wording has to line up with the question.</li>
       <li>Scaling past 1,024 dense neurons is open work.</li>
     </ul>
