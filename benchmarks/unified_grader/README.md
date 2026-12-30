@@ -235,6 +235,8 @@ number each.
 | `coverage` | 0.838 at MiniLM top-5 | 0.728 at top-1, 0.671 on Neuro's 1.4-line returns | `../discrimination/README.md`, the number moves with pool size |
 | `AUC` | discrimination between answerable and unanswerable | refusal quality on the curve | 0.629 / 0.781 are the first; the curve AUC is the second |
 
+Two corpus pipelines, never interchangeable. The refusal curve builds its corpus from locomo10.json through facts_from_observations.py; the unified table reads obs/*.txt. The same system at the same commit returns 109.1 characters per query through the first and 101.4 through the second, so it reads 12.2% containment@5 in the curve and 12.5% in the table. Neither number is wrong. Quote one beside the other only with the pipeline named, the same rule that already applies to graders and to corpora.
+
 ## Reproduce
 
 ```bash
